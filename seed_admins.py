@@ -4,7 +4,8 @@ from models.user import User
 db = SessionLocal()
 
 admins_to_create = [
-    {"email": "manju_admin", "password": "password", "role": "ADMIN", "name": "Manju Admin", "phone": "7602182452"},
+    {"email": "manju_admin", "password": "password", "role": "ADMIN", "name": "Manju Medical Admin", "phone": "94775 50022"},
+    {"email": "test_admin", "password": "test1234", "role": "ADMIN", "name": "Naiyo24", "phone": "9836723590"},
 ]
 
 for admin_data in admins_to_create:
