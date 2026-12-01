@@ -9,6 +9,7 @@ from strawberry.fastapi import GraphQLRouter
 os.makedirs("uploads/doctors", exist_ok=True)
 os.makedirs("uploads/prescriptions", exist_ok=True)
 os.makedirs("uploads/reports", exist_ok=True)
+os.makedirs("uploads/testimonials", exist_ok=True)
 
 # Import models to register them with SQLAlchemy
 from models import Base, engine, SessionLocal
@@ -73,6 +74,7 @@ from routes.doctor import router as doctor_router
 from routes.appointment import router as appointment_router
 from routes.lab_catalog import router as lab_catalog_router
 from routes.lab_booking import router as lab_booking_router
+from routes.testimonial import router as testimonial_router
 
 app.include_router(auth_router)
 app.include_router(user_router)
@@ -80,6 +82,7 @@ app.include_router(doctor_router)
 app.include_router(appointment_router)
 app.include_router(lab_catalog_router)
 app.include_router(lab_booking_router)
+app.include_router(testimonial_router)
 
 
 @app.get("/")
