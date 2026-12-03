@@ -11,5 +11,5 @@ alembic
 httpx
 PyJWT
 pypdf
-reportlab
+reportlab<4.3
 razorpay==1.4.1
