@@ -185,3 +185,20 @@ def update_lab_booking_status(
         raise HTTPException(status_code=404, detail="Lab booking not found")
     
     return crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
+
+
+@router.delete("/admin/lab-bookings/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_lab_booking(
+    booking_id: UUID,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user) # 🛡️ SECURED
+):
+    """
+    Admin Action: Permanently delete a lab booking.
+    """
+    db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
+    if not db_booking:
+        raise HTTPException(status_code=404, detail="Lab booking not found")
+
+    crud_lab_booking.delete_lab_booking(db=db, db_booking=db_booking)
+    return None
