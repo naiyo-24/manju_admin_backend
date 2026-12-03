@@ -8,8 +8,13 @@ from schemas.lab_catalog import LabCatalogCreate, LabCatalogUpdate
 def get_lab_item(db: Session, item_id: UUID) -> Optional[LabCatalog]:
     return db.query(LabCatalog).filter(LabCatalog.id == item_id).first()
 
-def get_lab_items(db: Session, skip: int = 0, limit: int = 100) -> List[LabCatalog]:
-    return db.query(LabCatalog).offset(skip).limit(limit).all()
+def get_lab_items(
+    db: Session, skip: int = 0, limit: int = 100, tenant_id: Optional[UUID] = None
+) -> List[LabCatalog]:
+    query = db.query(LabCatalog)
+    if tenant_id:
+        query = query.filter(LabCatalog.tenant_id == tenant_id)
+    return query.offset(skip).limit(limit).all()
 
 def create_lab_item(db: Session, item: LabCatalogCreate, context_tenant_id: Optional[UUID] = None) -> LabCatalog:
     item_data = item.model_dump()

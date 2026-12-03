@@ -13,6 +13,7 @@ class LabCatalogQuery:
     @strawberry.field
     def get_lab_catalog(
         self, 
+        info: strawberry.Info,
         type_filter: Optional[str] = None, 
         search_term: Optional[str] = None,
         limit: int = 20, 
@@ -23,6 +24,9 @@ class LabCatalogQuery:
         """
         db = next(get_db())
         query = db.query(LabCatalogModel)
+        tenant_id = info.context.get("tenant_id")
+        if tenant_id:
+            query = query.filter(LabCatalogModel.tenant_id == tenant_id)
         
         if type_filter:
             query = query.filter(LabCatalogModel.type == type_filter)

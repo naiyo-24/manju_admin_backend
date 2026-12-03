@@ -9,6 +9,8 @@ from crud import user as crud_user
 from models.database import get_db
 
 from typing import List, Optional
+from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
+from models.user import User
 
 router = APIRouter(
     prefix="/api/users",
@@ -20,17 +22,16 @@ def get_users(
     skip: int = 0, 
     limit: int = 100, 
     search: Optional[str] = None,
-    tenant_id: Optional[UUID] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
 ):
     """
-    Admin/CRM Action: Fetch a list of customers, optionally filtered by search term (name or phone) and tenant.
+    Admin/CRM Action: Fetch a list of customers for the authenticated admin's tenant.
     """
-    from models.user import User
     query = db.query(User).filter(User.role == "USER")
     
-    if tenant_id:
-        query = query.filter(User.tenant_id == tenant_id)
+    if admin_user.tenant_id:
+        query = query.filter(User.tenant_id == admin_user.tenant_id)
         
     if search:
         query = query.filter((User.name.ilike(f"%{search}%")) | (User.phone.ilike(f"%{search}%")))
@@ -39,36 +40,39 @@ def get_users(
 
 
 @router.post("/create", response_model=UserSchema, status_code=status.HTTP_201_CREATED)
-def create_user(user: UserCreate, db: Session = Depends(get_db)):
-    # Check if a user with this phone number already exists
+def create_user(
+    user: UserCreate,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    effective_tenant_id = admin_user.tenant_id or user.tenant_id
+    # Check if a user with this phone number already exists in this tenant
     if user.phone:
-        db_user = crud_user.get_user_by_phone(db, phone=user.phone, tenant_id=user.tenant_id)
+        db_user = crud_user.get_user_by_phone(db, phone=user.phone, tenant_id=effective_tenant_id)
         if db_user:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Customer with phone {user.phone} already exists ({db_user.name}). Please use the search bar."
             )
         
-    return crud_user.create_user(db=db, user=user)
+    return crud_user.create_user(db=db, user=user, context_tenant_id=admin_user.tenant_id)
 
 @router.get("/{user_id}", response_model=UserSchema)
-def get_user(user_id: UUID, db: Session = Depends(get_db)):
-    db_user = crud_user.get_user(db, user_id=user_id)
-    if not db_user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
-            detail="User not found"
-        )
-    return db_user
+def get_user(
+    user_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return verify_user_or_admin_access(user_id, current_user, db)
 
 @router.patch("/{user_id}", response_model=UserSchema)
-def update_user(user_id: UUID, user_update: UserUpdate, db: Session = Depends(get_db)):
-    db_user = crud_user.get_user(db, user_id=user_id)
-    if not db_user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
-            detail="User not found"
-        )
+def update_user(
+    user_id: UUID,
+    user_update: UserUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    db_user = verify_user_or_admin_access(user_id, current_user, db)
     
     # Check if phone is being updated and if it's already taken
     if user_update.phone and user_update.phone != db_user.phone:
@@ -85,15 +89,14 @@ def update_user(user_id: UUID, user_update: UserUpdate, db: Session = Depends(ge
 async def upload_user_avatar(
     user_id: UUID, 
     file: UploadFile = File(...), 
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Patient Action: Upload a profile picture.
     Saves locally and updates the user's avatar_url.
     """
-    db_user = crud_user.get_user(db, user_id=user_id)
-    if not db_user:
-        raise HTTPException(status_code=404, detail="User not found")
+    db_user = verify_user_or_admin_access(user_id, current_user, db)
 
     upload_dir = "./uploads/profiles"
     os.makedirs(upload_dir, exist_ok=True)
@@ -118,10 +121,15 @@ async def upload_user_avatar(
 
 
 @router.get("/{user_id}/upcoming-appointment")
-def get_upcoming_appointment(user_id: UUID, db: Session = Depends(get_db)):
+def get_upcoming_appointment(
+    user_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Patient Action: Fetch the next upcoming appointment for the home screen.
     """
+    verify_user_or_admin_access(user_id, current_user, db)
     from models.appointment import Appointment
     from models.enums import BookingStatus
     from datetime import date
@@ -149,10 +157,15 @@ def get_upcoming_appointment(user_id: UUID, db: Session = Depends(get_db)):
     }
 
 @router.get("/{user_id}/appointments")
-def get_user_appointments(user_id: UUID, db: Session = Depends(get_db)):
+def get_user_appointments(
+    user_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Patient Action: Fetch all appointments for a user.
     """
+    verify_user_or_admin_access(user_id, current_user, db)
     from crud.appointment import get_appointments_by_user
     
     appointments = get_appointments_by_user(db, user_id=user_id)
@@ -194,14 +207,13 @@ import uuid
 def add_user_address(
     user_id: UUID,
     address: UserAddress,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Patient Action: Add a new delivery address.
     """
-    db_user = crud_user.get_user(db, user_id=user_id)
-    if not db_user:
-        raise HTTPException(status_code=404, detail="User not found")
+    db_user = verify_user_or_admin_access(user_id, current_user, db)
         
     addresses = db_user.saved_addresses
     if not isinstance(addresses, list):
@@ -228,14 +240,13 @@ def update_user_address(
     user_id: UUID,
     address_id: str,
     address: UserAddress,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Patient Action: Update a delivery address.
     """
-    db_user = crud_user.get_user(db, user_id=user_id)
-    if not db_user:
-        raise HTTPException(status_code=404, detail="User not found")
+    db_user = verify_user_or_admin_access(user_id, current_user, db)
         
     addresses = db_user.saved_addresses
     if not isinstance(addresses, list):
@@ -267,14 +278,13 @@ def update_user_address(
 def delete_user_address(
     user_id: UUID,
     address_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Patient Action: Delete a delivery address.
     """
-    db_user = crud_user.get_user(db, user_id=user_id)
-    if not db_user:
-        raise HTTPException(status_code=404, detail="User not found")
+    db_user = verify_user_or_admin_access(user_id, current_user, db)
         
     addresses = db_user.saved_addresses
     if not isinstance(addresses, list):
@@ -295,13 +305,18 @@ def delete_user_address(
 
 from sqlalchemy.exc import IntegrityError
 @router.delete("/{user_id}")
-def delete_user(user_id: UUID, db: Session = Depends(get_db)):
+def delete_user(
+    user_id: UUID,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
     db_user = crud_user.get_user(db, user_id=user_id)
     if not db_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="User not found"
         )
+    verify_tenant_access(db_user, admin_user)
     
     try:
         db.delete(db_user)

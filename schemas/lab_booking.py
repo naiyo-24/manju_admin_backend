@@ -18,6 +18,9 @@ class LabBookingUpdate(BaseModel):
     report_url: Optional[str] = None
     agent_id: Optional[UUID] = None  # ADDED: To assign lab tech
     admin_notes: Optional[str] = None # ADDED: Internal use only
+    preferred_date: Optional[date] = None
+    form_details: Optional[Any] = None
+    item_ids: Optional[List[UUID]] = None
 
 class LabBooking(BaseModel):
     id: UUID

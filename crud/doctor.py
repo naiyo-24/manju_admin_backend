@@ -8,8 +8,13 @@ from schemas.doctor import DoctorCreate, DoctorUpdate
 def get_doctor(db: Session, doctor_id: UUID) -> Optional[Doctor]:
     return db.query(Doctor).filter(Doctor.id == doctor_id).first()
 
-def get_doctors(db: Session, skip: int = 0, limit: int = 100) -> List[Doctor]:
-    return db.query(Doctor).offset(skip).limit(limit).all()
+def get_doctors(
+    db: Session, skip: int = 0, limit: int = 100, tenant_id: Optional[UUID] = None
+) -> List[Doctor]:
+    query = db.query(Doctor)
+    if tenant_id:
+        query = query.filter(Doctor.tenant_id == tenant_id)
+    return query.offset(skip).limit(limit).all()
 
 def create_doctor(db: Session, doctor: DoctorCreate, context_tenant_id: Optional[UUID] = None) -> Doctor:
     doctor_data = doctor.model_dump()

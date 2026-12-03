@@ -74,3 +74,35 @@ def verify_shop_access(shop_id, user: User, db: Session):
             detail="Unauthorized: You do not have permission to access data for this shop."
         )
     return shop
+
+
+def verify_tenant_access(record, current_user: User) -> None:
+    """Ensure an admin only accesses or mutates records belonging to their own tenant."""
+    if current_user.tenant_id and getattr(record, "tenant_id", None):
+        if str(record.tenant_id) != str(current_user.tenant_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Unauthorized: Record belongs to a different tenant.",
+            )
+    elif current_user.tenant_id and getattr(record, "tenant_id", None) is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Unauthorized: Record does not belong to your tenant.",
+        )
+
+
+def verify_user_or_admin_access(target_user_id, current_user: User, db: Session) -> User:
+    """Allow a user to access only their own profile, or an admin within the same tenant."""
+    if current_user.role == "ADMIN":
+        target_user = db.query(User).filter(User.id == target_user_id).first()
+        if not target_user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        verify_tenant_access(target_user, current_user)
+        return target_user
+
+    if str(current_user.id) != str(target_user_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Unauthorized: You can only access your own account.",
+        )
+    return current_user

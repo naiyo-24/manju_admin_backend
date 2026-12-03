@@ -20,15 +20,22 @@ class BookAppointmentInput:
 class AppointmentMutation:
     
     @strawberry.mutation
-    def book_appointment(self, input_data: BookAppointmentInput) -> AppointmentType:
+    def book_appointment(self, info: strawberry.Info, input_data: BookAppointmentInput) -> AppointmentType:
         """
-        Patient Action: Books a new appointment with a doctor.
+        Patient/Admin Action: Books a new appointment with a doctor.
         """
+        auth_user_id = info.context.get("user_id")
+        role = info.context.get("role")
+        tenant_id = info.context.get("tenant_id")
+        if not auth_user_id:
+            raise Exception("Unauthorized access. Authentication required.")
+
         db = next(get_db())
+        target_user_id = input_data.user_id if role == "ADMIN" else UUID(auth_user_id)
         
         # 1. Map the GraphQL Input directly into your existing Pydantic schema
         appointment_create = AppointmentCreate(
-            user_id=input_data.user_id,
+            user_id=target_user_id,
             doctor_id=input_data.doctor_id,
             preferred_date=input_data.preferred_date,
             form_details=input_data.form_details,
@@ -36,7 +43,11 @@ class AppointmentMutation:
         )
         
         # 2. Call your untouched, production-safe CRUD function
-        db_appointment = crud_appointment.create_appointment(db=db, appointment=appointment_create)
+        db_appointment = crud_appointment.create_appointment(
+            db=db,
+            appointment=appointment_create,
+            context_tenant_id=UUID(tenant_id) if tenant_id else None,
+        )
         
         # 3. Return the SQLAlchemy object, which Strawberry resolves into AppointmentType
         return db_appointment

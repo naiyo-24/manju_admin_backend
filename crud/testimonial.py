@@ -15,8 +15,11 @@ def get_testimonials(
     skip: int = 0,
     limit: int = 100,
     active_only: bool = True,
+    tenant_id: Optional[UUID] = None,
 ) -> List[Testimonial]:
     query = db.query(Testimonial)
+    if tenant_id:
+        query = query.filter(Testimonial.tenant_id == tenant_id)
     if active_only:
         query = query.filter(Testimonial.is_active == True)
     return query.order_by(Testimonial.created_at.desc()).offset(skip).limit(limit).all()

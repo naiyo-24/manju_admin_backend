@@ -11,7 +11,7 @@ from models.lab_booking import LabBooking as LabBookingModel
 from models.database import get_db
 
 # 🛡️ IMPORT YOUR SECURITY DEPENDENCIES
-from dependencies import get_current_user, get_admin_user
+from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
 from models.user import User
 
 router = APIRouter(
@@ -45,8 +45,14 @@ def create_lab_booking(
     current_user: User = Depends(get_current_user) # 🛡️ Must be logged in!
 ):
     """
-    Patient Action: Submit a cart of lab tests.
+    Patient/Admin Action: Submit a cart of lab tests.
     """
+    if current_user.role == "ADMIN":
+        verify_user_or_admin_access(booking.user_id, current_user, db)
+        target_user_id = booking.user_id
+    else:
+        target_user_id = current_user.id
+
     items = db.query(LabCatalogModel).filter(LabCatalogModel.id.in_(booking.item_ids)).all()
     if not items:
         raise HTTPException(status_code=400, detail="No valid items found in cart.")
@@ -59,7 +65,8 @@ def create_lab_booking(
     ]
 
     new_booking = LabBookingModel(
-        user_id=booking.user_id,
+        tenant_id=current_user.tenant_id,
+        user_id=target_user_id,
         payment_method=booking.payment_method,
         booked_items=booked_items_snapshot,
         status="PENDING_CONFIRMATION",
@@ -90,7 +97,10 @@ def cancel_lab_booking(
         raise HTTPException(status_code=404, detail="Lab booking not found")
     
     if str(db_booking.user_id) != str(current_user.id):
-        raise HTTPException(status_code=403, detail="Not authorized to cancel this booking")
+        if current_user.role == "ADMIN":
+            verify_tenant_access(db_booking, current_user)
+        else:
+            raise HTTPException(status_code=403, detail="Not authorized to cancel this booking")
 
     booking_update = LabBookingUpdate(status="CANCELLED")
     return crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
@@ -99,10 +109,11 @@ def cancel_lab_booking(
 @router.get("/lab-bookings/{booking_id}/receipt")
 def download_lab_receipt(
     booking_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
-    Patient Action: Download a PDF receipt for the lab booking.
+    Patient/Admin Action: Download a PDF receipt for the lab booking.
     """
     from fastapi.responses import Response
     from utils.pdf_generator import generate_lab_receipt_pdf
@@ -110,6 +121,12 @@ def download_lab_receipt(
     db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
+
+    if str(db_booking.user_id) != str(current_user.id):
+        if current_user.role == "ADMIN":
+            verify_tenant_access(db_booking, current_user)
+        else:
+            raise HTTPException(status_code=403, detail="Not authorized to access this receipt")
         
     # Optional authorization check
     # if str(db_booking.user_id) != str(current_user.id):
@@ -142,6 +159,7 @@ async def upload_lab_report(
     db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
+    verify_tenant_access(db_booking, admin_user)
 
     if not file.filename.endswith(('.pdf', '.jpg', '.jpeg', '.png')):
         raise HTTPException(status_code=400, detail="Invalid file format.")
@@ -183,5 +201,24 @@ def update_lab_booking_status(
     db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
+    verify_tenant_access(db_booking, admin_user)
     
     return crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
+
+
+@router.delete("/admin/lab-bookings/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_lab_booking(
+    booking_id: UUID,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user) # 🛡️ SECURED
+):
+    """
+    Admin Action: Permanently delete a lab booking.
+    """
+    db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
+    if not db_booking:
+        raise HTTPException(status_code=404, detail="Lab booking not found")
+    verify_tenant_access(db_booking, admin_user)
+
+    crud_lab_booking.delete_lab_booking(db=db, db_booking=db_booking)
+    return None

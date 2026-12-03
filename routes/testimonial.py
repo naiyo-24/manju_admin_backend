@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.orm import Session
 from uuid import UUID
+from typing import Optional
 import os
 import time
 import aiofiles
@@ -12,7 +13,7 @@ from schemas.testimonial import (
 )
 from crud import testimonial as crud_testimonial
 from models.database import get_db
-from dependencies import get_admin_user
+from dependencies import get_admin_user, verify_tenant_access
 from models.user import User
 
 router = APIRouter(tags=["Testimonials"])
@@ -23,13 +24,14 @@ router = APIRouter(tags=["Testimonials"])
 def list_public_testimonials(
     skip: int = 0,
     limit: int = 100,
+    tenant_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
 ):
     """
     Application endpoint: Fetch active testimonials for display.
     """
     return crud_testimonial.get_testimonials(
-        db, skip=skip, limit=limit, active_only=True
+        db, skip=skip, limit=limit, active_only=True, tenant_id=tenant_id
     )
 
 
@@ -65,7 +67,7 @@ def list_admin_testimonials(
     Admin only: List all testimonials (including inactive).
     """
     return crud_testimonial.get_testimonials(
-        db, skip=skip, limit=limit, active_only=False
+        db, skip=skip, limit=limit, active_only=False, tenant_id=admin_user.tenant_id
     )
 
 
@@ -87,6 +89,7 @@ async def upload_testimonial_image(
     )
     if not db_testimonial:
         raise HTTPException(status_code=404, detail="Testimonial not found")
+    verify_tenant_access(db_testimonial, admin_user)
 
     if not file.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
         raise HTTPException(status_code=400, detail="Invalid image format.")
@@ -124,6 +127,7 @@ def update_testimonial(
     )
     if not db_testimonial:
         raise HTTPException(status_code=404, detail="Testimonial not found")
+    verify_tenant_access(db_testimonial, admin_user)
     return crud_testimonial.update_testimonial(
         db=db,
         db_testimonial=db_testimonial,
@@ -145,4 +149,5 @@ def delete_testimonial(
     )
     if not db_testimonial:
         raise HTTPException(status_code=404, detail="Testimonial not found")
+    verify_tenant_access(db_testimonial, admin_user)
     crud_testimonial.delete_testimonial(db=db, db_testimonial=db_testimonial)
