@@ -17,17 +17,35 @@ def get_lab_bookings_by_user(db: Session, user_id: UUID, skip: int = 0, limit: i
 def get_lab_bookings(db: Session, skip: int = 0, limit: int = 100) -> List[LabBooking]:
     return db.query(LabBooking).offset(skip).limit(limit).all()
 
-def _build_booked_items(db: Session, item_ids: List[UUID]) -> tuple[float, list[dict]]:
-    """Fetch catalog items, validate IDs, and build total_amount + booked_items JSONB."""
-    items = db.query(LabCatalog).filter(LabCatalog.id.in_(item_ids)).all()
-    if len(items) != len(item_ids):
-        raise HTTPException(status_code=400, detail="One or more items in the cart are invalid")
+def _build_booked_items(
+    db: Session,
+    item_ids: List[UUID],
+    existing_items: Optional[list] = None,
+) -> tuple[float, list[dict]]:
+    """Fetch catalog items, preserve existing snapshots if removed from catalog, and compute total."""
+    unique_ids = list(dict.fromkeys(item_ids))
+    catalog_items = db.query(LabCatalog).filter(LabCatalog.id.in_(unique_ids)).all()
+    catalog_map = {str(item.id): item for item in catalog_items}
+    existing_map = {
+        str(entry["id"]): entry
+        for entry in (existing_items or [])
+        if isinstance(entry, dict) and "id" in entry
+    }
 
-    total_amount = sum(item.price for item in items)
-    booked_items_json = [
-        {"id": str(item.id), "title": item.title, "type": item.type, "price": item.price}
-        for item in items
-    ]
+    booked_items_json = []
+    for item_id in unique_ids:
+        key = str(item_id)
+        if key in catalog_map:
+            item = catalog_map[key]
+            booked_items_json.append(
+                {"id": key, "title": item.title, "type": item.type, "price": item.price}
+            )
+        elif key in existing_map:
+            booked_items_json.append(existing_map[key])
+        else:
+            raise HTTPException(status_code=400, detail="One or more items in the cart are invalid")
+
+    total_amount = sum(float(entry.get("price", 0)) for entry in booked_items_json)
     return total_amount, booked_items_json
 
 
@@ -56,7 +74,9 @@ def update_lab_booking(db: Session, db_booking: LabBooking, booking_update: LabB
     if "item_ids" in update_data:
         item_ids = update_data.pop("item_ids")
         if item_ids is not None:
-            total_amount, booked_items_json = _build_booked_items(db, item_ids)
+            total_amount, booked_items_json = _build_booked_items(
+                db, item_ids, existing_items=db_booking.booked_items
+            )
             db_booking.total_amount = total_amount
             db_booking.booked_items = booked_items_json
 
