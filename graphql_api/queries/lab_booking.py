@@ -11,19 +11,27 @@ from models.enums import BookingStatus
 class LabBookingQuery:
     
     @strawberry.field
-    def get_lab_booking(self, booking_id: UUID) -> Optional[LabBookingType]:
+    def get_lab_booking(self, info: strawberry.Info, booking_id: UUID) -> Optional[LabBookingType]:
         """
         Fetches the specific details of a single lab booking.
-        Note: The user's entire lab booking history is already fetched 
-        in the Master UserQuery via the `lab_bookings` relationship.
         """
+        user_id = info.context.get("user_id")
+        role = info.context.get("role")
+        tenant_id = info.context.get("tenant_id")
+        if not user_id:
+            raise Exception("Unauthorized access. Authentication required.")
+
         db = next(get_db())
-        
         db_booking = db.query(LabBookingModel).filter(LabBookingModel.id == booking_id).first()
-        
         if not db_booking:
             return None
-            
+
+        if role == "ADMIN":
+            if tenant_id and str(db_booking.tenant_id) != str(tenant_id):
+                raise Exception("Unauthorized access. Record belongs to a different tenant.")
+        elif str(db_booking.user_id) != str(user_id):
+            raise Exception("Unauthorized access. You can only view your own booking.")
+
         return db_booking
 
     @strawberry.field
@@ -36,10 +44,13 @@ class LabBookingQuery:
             raise Exception("Unauthorized access. Admin privileges required.")
             
         db = next(get_db())
+        query = db.query(LabBookingModel).filter(LabBookingModel.status == BookingStatus.PENDING_CONFIRMATION)
+        tenant_id = info.context.get("tenant_id")
+        if tenant_id:
+            query = query.filter(LabBookingModel.tenant_id == tenant_id)
         
         db_bookings = (
-            db.query(LabBookingModel)
-            .filter(LabBookingModel.status == BookingStatus.PENDING_CONFIRMATION)
+            query
             .order_by(LabBookingModel.created_at.desc())
             .limit(limit)
             .all()
@@ -59,6 +70,9 @@ class LabBookingQuery:
         db = next(get_db())
         
         query = db.query(LabBookingModel)
+        tenant_id = info.context.get("tenant_id")
+        if tenant_id:
+            query = query.filter(LabBookingModel.tenant_id == tenant_id)
         
         if status:
             query = query.filter(LabBookingModel.status == status)

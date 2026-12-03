@@ -9,7 +9,7 @@ from schemas.doctor import DoctorCreate, DoctorUpdate, Doctor as DoctorSchema
 from crud import doctor as crud_doctor
 from models.database import get_db
 
-from dependencies import get_admin_user
+from dependencies import get_admin_user, verify_tenant_access
 from models.user import User
 
 # Note: In a real app, you would add a dependency here to check for Admin Role
@@ -36,7 +36,7 @@ def get_doctors(
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user) # 🛡️ SECURED
 ):
-    return crud_doctor.get_doctors(db, skip=skip, limit=limit)
+    return crud_doctor.get_doctors(db, skip=skip, limit=limit, tenant_id=admin_user.tenant_id)
 
 @router.get("/{doctor_id}", response_model=DoctorSchema)
 def get_doctor(
@@ -47,6 +47,7 @@ def get_doctor(
     db_doctor = crud_doctor.get_doctor(db, doctor_id=doctor_id)
     if not db_doctor:
         raise HTTPException(status_code=404, detail="Doctor not found")
+    verify_tenant_access(db_doctor, admin_user)
     return db_doctor
 
 @router.post("/{doctor_id}/upload-image", response_model=DoctorSchema)
@@ -62,6 +63,7 @@ async def upload_doctor_image(
     db_doctor = crud_doctor.get_doctor(db, doctor_id=doctor_id)
     if not db_doctor:
         raise HTTPException(status_code=404, detail="Doctor not found")
+    verify_tenant_access(db_doctor, admin_user)
 
     if not file.filename.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
         raise HTTPException(status_code=400, detail="Invalid image format.")
@@ -99,6 +101,7 @@ def update_doctor(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="Doctor not found"
         )
+    verify_tenant_access(db_doctor, admin_user)
     
     return crud_doctor.update_doctor(db=db, db_doctor=db_doctor, doctor_update=doctor_update)
 
@@ -117,6 +120,7 @@ def delete_doctor(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="Doctor not found"
         )
+    verify_tenant_access(db_doctor, admin_user)
     
     crud_doctor.delete_doctor(db=db, db_doctor=db_doctor)
     return None

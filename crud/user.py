@@ -9,13 +9,18 @@ def get_user(db: Session, user_id: UUID) -> Optional[User]:
     return db.query(User).filter(User.id == user_id).first()
 
 def get_user_by_phone(db: Session, phone: str, tenant_id: Optional[UUID] = None) -> Optional[User]:
-    query = db.query(User).filter(User.phone == phone)
+    query = db.query(User).filter(User.phone == phone, User.role == "USER")
     if tenant_id:
         query = query.filter(User.tenant_id == tenant_id)
     return query.first()
 
-def get_users(db: Session, skip: int = 0, limit: int = 100) -> List[User]:
-    return db.query(User).offset(skip).limit(limit).all()
+def get_users(
+    db: Session, skip: int = 0, limit: int = 100, tenant_id: Optional[UUID] = None
+) -> List[User]:
+    query = db.query(User).filter(User.role == "USER")
+    if tenant_id:
+        query = query.filter(User.tenant_id == tenant_id)
+    return query.offset(skip).limit(limit).all()
 
 def create_user(db: Session, user: UserCreate, context_tenant_id: Optional[UUID] = None) -> User:
     user_data = user.model_dump()

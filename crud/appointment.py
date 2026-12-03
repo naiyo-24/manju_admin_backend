@@ -14,8 +14,13 @@ def get_appointments_by_user(db: Session, user_id: UUID, skip: int = 0, limit: i
 def get_appointments_by_doctor(db: Session, doctor_id: UUID, skip: int = 0, limit: int = 100) -> List[Appointment]:
     return db.query(Appointment).filter(Appointment.doctor_id == doctor_id).offset(skip).limit(limit).all()
 
-def get_appointments(db: Session, skip: int = 0, limit: int = 100) -> List[Appointment]:
-    return db.query(Appointment).offset(skip).limit(limit).all()
+def get_appointments(
+    db: Session, skip: int = 0, limit: int = 100, tenant_id: Optional[UUID] = None
+) -> List[Appointment]:
+    query = db.query(Appointment)
+    if tenant_id:
+        query = query.filter(Appointment.tenant_id == tenant_id)
+    return query.offset(skip).limit(limit).all()
 
 def create_appointment(db: Session, appointment: AppointmentCreate, context_tenant_id: Optional[UUID] = None) -> Appointment:
     appointment_data = appointment.model_dump()

@@ -14,7 +14,7 @@ from schemas.appointment import AppointmentCreate, AppointmentUpdate, Appointmen
 from crud import appointment as crud_appointment
 from models.database import get_db
 
-from dependencies import get_current_user, get_admin_user
+from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
 from models.user import User
 
 router = APIRouter(
@@ -29,10 +29,16 @@ def create_appointment(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Patient Action: Submit a lead-generation inquiry form for a clinic visit.
-    The status will default to "pending".
+    Patient/Admin Action: Submit an appointment booking.
     """
-    return crud_appointment.create_appointment(db=db, appointment=appointment)
+    if current_user.role == "ADMIN":
+        verify_user_or_admin_access(appointment.user_id, current_user, db)
+    else:
+        appointment.user_id = current_user.id
+
+    return crud_appointment.create_appointment(
+        db=db, appointment=appointment, context_tenant_id=current_user.tenant_id
+    )
 
 @router.patch("/appointments/{appointment_id}/cancel", response_model=AppointmentSchema)
 def cancel_appointment(
@@ -49,9 +55,13 @@ def cancel_appointment(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="Appointment not found"
         )
+    verify_tenant_access(db_appointment, admin_user)
         
     if str(db_appointment.user_id) != str(current_user.id):
-        raise HTTPException(status_code=403, detail="Not authorized to cancel this appointment")
+        if current_user.role == "ADMIN":
+            verify_tenant_access(db_appointment, current_user)
+        else:
+            raise HTTPException(status_code=403, detail="Not authorized to cancel this appointment")
         
     appointment_update = AppointmentUpdate(status="CANCELLED")
     return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
@@ -72,6 +82,7 @@ def update_appointment(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="Appointment not found"
         )
+    verify_tenant_access(db_appointment, admin_user)
     
     return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
 
@@ -89,6 +100,7 @@ async def upload_prescription(
     db_appointment = crud_appointment.get_appointment(db, appointment_id=appointment_id)
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
+    verify_tenant_access(db_appointment, admin_user)
 
     # Validate file type (optional but recommended)
     if not file.filename.endswith(('.pdf', '.jpg', '.jpeg', '.png')):
@@ -128,12 +140,17 @@ def delete_appointment(
     db_appointment = crud_appointment.get_appointment(db, appointment_id=appointment_id)
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
+    verify_tenant_access(db_appointment, admin_user)
     
     crud_appointment.delete_appointment(db=db, db_appointment=db_appointment)
     return None
 
 @router.get("/appointments/{appointment_id}/download-prescription")
-def download_custom_prescription(appointment_id: UUID, db: Session = Depends(get_db)):
+def download_custom_prescription(
+    appointment_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Patient/Admin Action: Downloads a custom PDF stamped with Patient & Doctor details
     using 'F Dr Pad.pdf' as the base template.
@@ -142,7 +159,13 @@ def download_custom_prescription(appointment_id: UUID, db: Session = Depends(get
     db_appointment = crud_appointment.get_appointment(db, appointment_id=appointment_id)
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
-        
+
+    if str(db_appointment.user_id) != str(current_user.id):
+        if current_user.role == "ADMIN":
+            verify_tenant_access(db_appointment, current_user)
+        else:
+            raise HTTPException(status_code=403, detail="Not authorized to access this prescription")
+
     form_details = db_appointment.form_details or {}
     patient_name = form_details.get("patient_name", "Unknown Patient")
     age = form_details.get("age", "--")

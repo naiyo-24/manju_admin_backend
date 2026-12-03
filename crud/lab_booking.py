@@ -14,8 +14,13 @@ def get_lab_booking(db: Session, booking_id: UUID) -> Optional[LabBooking]:
 def get_lab_bookings_by_user(db: Session, user_id: UUID, skip: int = 0, limit: int = 100) -> List[LabBooking]:
     return db.query(LabBooking).filter(LabBooking.user_id == user_id).offset(skip).limit(limit).all()
 
-def get_lab_bookings(db: Session, skip: int = 0, limit: int = 100) -> List[LabBooking]:
-    return db.query(LabBooking).offset(skip).limit(limit).all()
+def get_lab_bookings(
+    db: Session, skip: int = 0, limit: int = 100, tenant_id: Optional[UUID] = None
+) -> List[LabBooking]:
+    query = db.query(LabBooking)
+    if tenant_id:
+        query = query.filter(LabBooking.tenant_id == tenant_id)
+    return query.offset(skip).limit(limit).all()
 
 def _build_booked_items(
     db: Session,

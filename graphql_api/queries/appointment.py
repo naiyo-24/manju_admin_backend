@@ -11,19 +11,27 @@ from models.enums import BookingStatus
 class AppointmentQuery:
     
     @strawberry.field
-    def get_appointment(self, appointment_id: UUID) -> Optional[AppointmentType]:
+    def get_appointment(self, info: strawberry.Info, appointment_id: UUID) -> Optional[AppointmentType]:
         """
         Fetches the specific details of a single appointment.
-        Note: The user's entire appointment history is already fetched 
-        in the UserQuery via the `appointments` relationship.
         """
+        user_id = info.context.get("user_id")
+        role = info.context.get("role")
+        tenant_id = info.context.get("tenant_id")
+        if not user_id:
+            raise Exception("Unauthorized access. Authentication required.")
+
         db = next(get_db())
-        
         db_appointment = db.query(AppointmentModel).filter(AppointmentModel.id == appointment_id).first()
-        
         if not db_appointment:
             return None
-            
+
+        if role == "ADMIN":
+            if tenant_id and str(db_appointment.tenant_id) != str(tenant_id):
+                raise Exception("Unauthorized access. Record belongs to a different tenant.")
+        elif str(db_appointment.user_id) != str(user_id):
+            raise Exception("Unauthorized access. You can only view your own appointment.")
+
         return db_appointment
 
     @strawberry.field
@@ -37,10 +45,13 @@ class AppointmentQuery:
             raise Exception("Unauthorized access. Admin privileges required.")
             
         db = next(get_db())
+        query = db.query(AppointmentModel).filter(AppointmentModel.status == BookingStatus.PENDING_CONFIRMATION)
+        tenant_id = info.context.get("tenant_id")
+        if tenant_id:
+            query = query.filter(AppointmentModel.tenant_id == tenant_id)
         
         db_appointments = (
-            db.query(AppointmentModel)
-            .filter(AppointmentModel.status == BookingStatus.PENDING_CONFIRMATION)
+            query
             .order_by(AppointmentModel.created_at.desc())
             .limit(limit)
             .all()
@@ -61,6 +72,9 @@ class AppointmentQuery:
         db = next(get_db())
         
         query = db.query(AppointmentModel)
+        tenant_id = info.context.get("tenant_id")
+        if tenant_id:
+            query = query.filter(AppointmentModel.tenant_id == tenant_id)
         
         if status:
             query = query.filter(AppointmentModel.status == status)

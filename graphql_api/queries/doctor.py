@@ -13,6 +13,7 @@ class DoctorQuery:
     @strawberry.field
     def get_doctors(
         self, 
+        info: strawberry.Info,
         specialty_key: Optional[str] = None, 
         search_term: Optional[str] = None,
         limit: int = 10, 
@@ -23,6 +24,9 @@ class DoctorQuery:
         """
         db = next(get_db())
         query = db.query(DoctorModel)
+        tenant_id = info.context.get("tenant_id")
+        if tenant_id:
+            query = query.filter(DoctorModel.tenant_id == tenant_id)
         
         if specialty_key:
             query = query.filter(DoctorModel.specialty_key == specialty_key)
