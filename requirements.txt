@@ -12,3 +12,4 @@ httpx
 PyJWT
 pypdf
 reportlab
+razorpay==1.4.1
