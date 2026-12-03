@@ -17,24 +17,24 @@ def get_lab_bookings_by_user(db: Session, user_id: UUID, skip: int = 0, limit: i
 def get_lab_bookings(db: Session, skip: int = 0, limit: int = 100) -> List[LabBooking]:
     return db.query(LabBooking).offset(skip).limit(limit).all()
 
-def create_lab_booking(db: Session, booking: LabBookingCreate, context_tenant_id: Optional[UUID] = None) -> LabBooking:
-    # 1. Fetch the lab items from catalog based on item_ids
-    items = db.query(LabCatalog).filter(LabCatalog.id.in_(booking.item_ids)).all()
-    
-    if len(items) != len(booking.item_ids):
-        # Some items were not found or duplicate IDs were passed
+def _build_booked_items(db: Session, item_ids: List[UUID]) -> tuple[float, list[dict]]:
+    """Fetch catalog items, validate IDs, and build total_amount + booked_items JSONB."""
+    items = db.query(LabCatalog).filter(LabCatalog.id.in_(item_ids)).all()
+    if len(items) != len(item_ids):
         raise HTTPException(status_code=400, detail="One or more items in the cart are invalid")
-        
-    # 2. Calculate total amount
+
     total_amount = sum(item.price for item in items)
-    
-    # 3. Create the JSONB payload for booked_items
     booked_items_json = [
         {"id": str(item.id), "title": item.title, "type": item.type, "price": item.price}
         for item in items
     ]
-    
-    # 4. Save to DB
+    return total_amount, booked_items_json
+
+
+def create_lab_booking(db: Session, booking: LabBookingCreate, context_tenant_id: Optional[UUID] = None) -> LabBooking:
+    total_amount, booked_items_json = _build_booked_items(db, booking.item_ids)
+
+    # Save to DB
     tenant_id_to_use = context_tenant_id if context_tenant_id else booking.tenant_id
     db_booking = LabBooking(
         tenant_id=tenant_id_to_use,
@@ -53,6 +53,13 @@ def create_lab_booking(db: Session, booking: LabBookingCreate, context_tenant_id
 
 def update_lab_booking(db: Session, db_booking: LabBooking, booking_update: LabBookingUpdate) -> LabBooking:
     update_data = booking_update.model_dump(exclude_unset=True)
+    if "item_ids" in update_data:
+        item_ids = update_data.pop("item_ids")
+        if item_ids is not None:
+            total_amount, booked_items_json = _build_booked_items(db, item_ids)
+            db_booking.total_amount = total_amount
+            db_booking.booked_items = booked_items_json
+
     for key, value in update_data.items():
         setattr(db_booking, key, value)
     db.commit()
