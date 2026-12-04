@@ -12,6 +12,7 @@ from reportlab.lib.pagesizes import A4
 from datetime import datetime
 from schemas.appointment import AppointmentCreate, AppointmentUpdate, Appointment as AppointmentSchema
 from crud import appointment as crud_appointment
+from crud import doctor as crud_doctor
 from models.database import get_db
 
 from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
@@ -31,10 +32,14 @@ def create_appointment(
     """
     Patient/Admin Action: Submit an appointment booking.
     """
-    if current_user.role == "ADMIN":
-        verify_user_or_admin_access(appointment.user_id, current_user, db)
-    else:
+    if current_user.role != "ADMIN":
         appointment.user_id = current_user.id
+
+    if appointment.doctor_id is None:
+        preferred_doc = crud_doctor.get_or_create_preferred_doctor(
+            db, tenant_id=current_user.tenant_id
+        )
+        appointment.doctor_id = preferred_doc.id
 
     return crud_appointment.create_appointment(
         db=db, appointment=appointment, context_tenant_id=current_user.tenant_id
@@ -57,11 +62,8 @@ def cancel_appointment(
         )
     verify_tenant_access(db_appointment, admin_user)
         
-    if str(db_appointment.user_id) != str(current_user.id):
-        if current_user.role == "ADMIN":
-            verify_tenant_access(db_appointment, current_user)
-        else:
-            raise HTTPException(status_code=403, detail="Not authorized to cancel this appointment")
+    if str(db_appointment.user_id) != str(current_user.id) and current_user.role != "ADMIN":
+        raise HTTPException(status_code=403, detail="Not authorized to cancel this appointment")
         
     appointment_update = AppointmentUpdate(status="CANCELLED")
     return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
@@ -82,7 +84,6 @@ def update_appointment(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="Appointment not found"
         )
-    verify_tenant_access(db_appointment, admin_user)
     
     return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
 
@@ -100,7 +101,6 @@ async def upload_prescription(
     db_appointment = crud_appointment.get_appointment(db, appointment_id=appointment_id)
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
-    verify_tenant_access(db_appointment, admin_user)
 
     # Validate file type (optional but recommended)
     if not file.filename.endswith(('.pdf', '.jpg', '.jpeg', '.png')):
@@ -140,7 +140,6 @@ def delete_appointment(
     db_appointment = crud_appointment.get_appointment(db, appointment_id=appointment_id)
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
-    verify_tenant_access(db_appointment, admin_user)
     
     crud_appointment.delete_appointment(db=db, db_appointment=db_appointment)
     return None
@@ -160,11 +159,8 @@ def download_custom_prescription(
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
 
-    if str(db_appointment.user_id) != str(current_user.id):
-        if current_user.role == "ADMIN":
-            verify_tenant_access(db_appointment, current_user)
-        else:
-            raise HTTPException(status_code=403, detail="Not authorized to access this prescription")
+    if str(db_appointment.user_id) != str(current_user.id) and current_user.role != "ADMIN":
+        raise HTTPException(status_code=403, detail="Not authorized to access this prescription")
 
     form_details = db_appointment.form_details or {}
     patient_name = form_details.get("patient_name", "Unknown Patient")

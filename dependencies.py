@@ -77,18 +77,27 @@ def verify_shop_access(shop_id, user: User, db: Session):
 
 
 def verify_tenant_access(record, current_user: User) -> None:
-    """Ensure an admin only accesses or mutates records belonging to their own tenant."""
-    if current_user.tenant_id and getattr(record, "tenant_id", None):
-        if str(record.tenant_id) != str(current_user.tenant_id):
+    """Ensure an admin only accesses or mutates records belonging to their own tenant (including None == None)."""
+    record_tenant = getattr(record, "tenant_id", None)
+    user_tenant = current_user.tenant_id
+    if user_tenant is None:
+        if record_tenant is not None:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Unauthorized: Record belongs to a different tenant.",
             )
-    elif current_user.tenant_id and getattr(record, "tenant_id", None) is None:
+    elif record_tenant is None or str(record_tenant) != str(user_tenant):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Unauthorized: Record does not belong to your tenant.",
+            detail="Unauthorized: Record belongs to a different tenant.",
         )
+
+
+def apply_tenant_filter(query, model, tenant_id):
+    """Filter query by tenant_id, treating None as its own isolated tenant scope."""
+    if tenant_id is not None:
+        return query.filter(model.tenant_id == tenant_id)
+    return query.filter(model.tenant_id.is_(None))
 
 
 def verify_user_or_admin_access(target_user_id, current_user: User, db: Session) -> User:

@@ -27,8 +27,7 @@ class AppointmentQuery:
             return None
 
         if role == "ADMIN":
-            if tenant_id and str(db_appointment.tenant_id) != str(tenant_id):
-                raise Exception("Unauthorized access. Record belongs to a different tenant.")
+            pass
         elif str(db_appointment.user_id) != str(user_id):
             raise Exception("Unauthorized access. You can only view your own appointment.")
 
@@ -41,14 +40,11 @@ class AppointmentQuery:
         (Can also be used with the Delta Polling strategy in REST, but provided here for flexibility)
         """
         # 🛡️ SECURE: Check the context injected by FastAPI
-        if info.context.get("role") != "ADMIN":
+        if not info.context.get("user_id") or info.context.get("role") != "ADMIN":
             raise Exception("Unauthorized access. Admin privileges required.")
             
         db = next(get_db())
         query = db.query(AppointmentModel).filter(AppointmentModel.status == BookingStatus.PENDING_CONFIRMATION)
-        tenant_id = info.context.get("tenant_id")
-        if tenant_id:
-            query = query.filter(AppointmentModel.tenant_id == tenant_id)
         
         db_appointments = (
             query
@@ -66,15 +62,12 @@ class AppointmentQuery:
         Status should match the exact uppercase values (e.g. "CONFIRMED", "COMPLETED").
         """
         # 🛡️ SECURE: Check the context injected by FastAPI
-        if info.context.get("role") != "ADMIN":
+        if not info.context.get("user_id") or info.context.get("role") != "ADMIN":
             raise Exception("Unauthorized access. Admin privileges required.")
             
         db = next(get_db())
         
         query = db.query(AppointmentModel)
-        tenant_id = info.context.get("tenant_id")
-        if tenant_id:
-            query = query.filter(AppointmentModel.tenant_id == tenant_id)
         
         if status:
             query = query.filter(AppointmentModel.status == status)

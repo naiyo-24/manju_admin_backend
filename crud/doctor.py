@@ -9,12 +9,44 @@ def get_doctor(db: Session, doctor_id: UUID) -> Optional[Doctor]:
     return db.query(Doctor).filter(Doctor.id == doctor_id).first()
 
 def get_doctors(
-    db: Session, skip: int = 0, limit: int = 100, tenant_id: Optional[UUID] = None
+    db: Session,
+    skip: int = 0,
+    limit: int = 100,
+    tenant_id: Optional[UUID] = None,
+    scope_tenant: bool = False,
+    include_preferred: bool = False,
 ) -> List[Doctor]:
     query = db.query(Doctor)
-    if tenant_id:
-        query = query.filter(Doctor.tenant_id == tenant_id)
+    if not include_preferred:
+        query = query.filter(Doctor.name != "Preferred")
+    if scope_tenant or tenant_id is not None:
+        query = query.filter(Doctor.tenant_id == tenant_id if tenant_id is not None else Doctor.tenant_id.is_(None))
     return query.offset(skip).limit(limit).all()
+
+
+def get_or_create_preferred_doctor(db: Session, tenant_id: Optional[UUID] = None) -> Doctor:
+    """Return the default 'Preferred' doctor for the given tenant, creating it if missing."""
+    query = db.query(Doctor).filter(Doctor.name == "Preferred")
+    if tenant_id is not None:
+        query = query.filter(Doctor.tenant_id == tenant_id)
+    else:
+        query = query.filter(Doctor.tenant_id.is_(None))
+
+    preferred = query.first()
+    if preferred:
+        return preferred
+
+    preferred = Doctor(
+        tenant_id=tenant_id,
+        name="Preferred",
+        specialty_key="General",
+        fee=0.0,
+        about="Default preferred doctor when no specific doctor is selected.",
+    )
+    db.add(preferred)
+    db.commit()
+    db.refresh(preferred)
+    return preferred
 
 def create_doctor(db: Session, doctor: DoctorCreate, context_tenant_id: Optional[UUID] = None) -> Doctor:
     doctor_data = doctor.model_dump()

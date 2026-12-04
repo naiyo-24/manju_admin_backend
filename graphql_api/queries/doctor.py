@@ -6,6 +6,7 @@ from sqlalchemy import or_
 from graphql_api.types.doctor import DoctorType 
 from models.doctor import Doctor as DoctorModel
 from models.database import get_db
+from dependencies import apply_tenant_filter
 
 @strawberry.type
 class DoctorQuery:
@@ -23,10 +24,9 @@ class DoctorQuery:
         Discovery Query: Fetches a list of doctors with optional filtering and search.
         """
         db = next(get_db())
-        query = db.query(DoctorModel)
-        tenant_id = info.context.get("tenant_id")
-        if tenant_id:
-            query = query.filter(DoctorModel.tenant_id == tenant_id)
+        query = db.query(DoctorModel).filter(DoctorModel.name != "Preferred")
+        if info.context.get("user_id"):
+            query = apply_tenant_filter(query, DoctorModel, info.context.get("tenant_id"))
         
         if specialty_key:
             query = query.filter(DoctorModel.specialty_key == specialty_key)

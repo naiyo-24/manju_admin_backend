@@ -36,7 +36,7 @@ def get_doctors(
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user) # 🛡️ SECURED
 ):
-    return crud_doctor.get_doctors(db, skip=skip, limit=limit, tenant_id=admin_user.tenant_id)
+    return crud_doctor.get_doctors(db, skip=skip, limit=limit, tenant_id=admin_user.tenant_id, scope_tenant=True)
 
 @router.get("/{doctor_id}", response_model=DoctorSchema)
 def get_doctor(
