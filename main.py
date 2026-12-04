@@ -92,6 +92,7 @@ from routes.story import router as story_router
 from routes.banner import router as banner_router
 from routes.settings import router as settings_router
 from routes.payment import router as payment_router
+from routes.outdoor import router as outdoor_router
 
 app.include_router(auth_router)
 app.include_router(user_router)
@@ -104,6 +105,7 @@ app.include_router(story_router)
 app.include_router(banner_router)
 app.include_router(settings_router)
 app.include_router(payment_router)
+app.include_router(outdoor_router)
 
 @app.get("/")
 def read_root():
