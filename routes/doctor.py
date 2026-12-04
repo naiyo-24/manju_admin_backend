@@ -121,6 +121,13 @@ def delete_doctor(
             detail="Doctor not found"
         )
     verify_tenant_access(db_doctor, admin_user)
-    
+
+    from models.appointment import Appointment
+    preferred_doc = crud_doctor.get_or_create_preferred_doctor(db, tenant_id=db_doctor.tenant_id)
+    if str(preferred_doc.id) != str(doctor_id):
+        db.query(Appointment).filter(Appointment.doctor_id == doctor_id).update(
+            {Appointment.doctor_id: preferred_doc.id}, synchronize_session=False
+        )
+
     crud_doctor.delete_doctor(db=db, db_doctor=db_doctor)
     return None

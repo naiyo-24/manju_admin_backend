@@ -34,6 +34,11 @@ def create_appointment(db: Session, appointment: AppointmentCreate, context_tena
 
 def update_appointment(db: Session, db_appointment: Appointment, appointment_update: AppointmentUpdate) -> Appointment:
     update_data = appointment_update.model_dump(exclude_unset=True)
+    if "doctor_id" in update_data and update_data["doctor_id"] is None:
+        from crud.doctor import get_or_create_preferred_doctor
+        update_data["doctor_id"] = get_or_create_preferred_doctor(
+            db, tenant_id=db_appointment.tenant_id
+        ).id
     for key, value in update_data.items():
         setattr(db_appointment, key, value)
     db.commit()

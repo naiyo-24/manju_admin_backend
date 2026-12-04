@@ -22,19 +22,12 @@ from graphql_api.schema import schema
 # Create tables if they don't exist
 Base.metadata.create_all(bind=engine)
 
-# Ensure a default "Preferred" doctor exists for each admin tenant
+# Ensure a single default "Preferred" doctor exists
 def _ensure_preferred_doctors():
     from crud.doctor import get_or_create_preferred_doctor
     db = SessionLocal()
     try:
-        tenant_ids = {
-            row[0]
-            for row in db.query(User.tenant_id).filter(User.role == "ADMIN").all()
-        }
-        if not tenant_ids:
-            tenant_ids = {None}
-        for tid in tenant_ids:
-            get_or_create_preferred_doctor(db, tenant_id=tid)
+        get_or_create_preferred_doctor(db)
     finally:
         db.close()
 

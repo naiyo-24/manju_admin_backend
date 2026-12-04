@@ -1,3 +1,4 @@
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from uuid import UUID
 from typing import List, Optional
@@ -15,29 +16,35 @@ def get_doctors(
     tenant_id: Optional[UUID] = None,
     scope_tenant: bool = False,
     include_preferred: bool = False,
+    specialty_key: Optional[str] = None,
+    search_term: Optional[str] = None,
 ) -> List[Doctor]:
     query = db.query(Doctor)
     if not include_preferred:
         query = query.filter(Doctor.name != "Preferred")
     if scope_tenant or tenant_id is not None:
         query = query.filter(Doctor.tenant_id == tenant_id if tenant_id is not None else Doctor.tenant_id.is_(None))
+    if specialty_key:
+        query = query.filter(Doctor.specialty_key == specialty_key)
+    if search_term:
+        search_pattern = f"%{search_term}%"
+        query = query.filter(
+            or_(
+                Doctor.name.ilike(search_pattern),
+                Doctor.specialty_key.ilike(search_pattern),
+            )
+        )
     return query.offset(skip).limit(limit).all()
 
 
 def get_or_create_preferred_doctor(db: Session, tenant_id: Optional[UUID] = None) -> Doctor:
-    """Return the default 'Preferred' doctor for the given tenant, creating it if missing."""
-    query = db.query(Doctor).filter(Doctor.name == "Preferred")
-    if tenant_id is not None:
-        query = query.filter(Doctor.tenant_id == tenant_id)
-    else:
-        query = query.filter(Doctor.tenant_id.is_(None))
-
-    preferred = query.first()
+    """Return the single global 'Preferred' doctor, creating it only if none exists."""
+    preferred = db.query(Doctor).filter(Doctor.name == "Preferred").first()
     if preferred:
         return preferred
 
     preferred = Doctor(
-        tenant_id=tenant_id,
+        tenant_id=None,
         name="Preferred",
         specialty_key="General",
         fee=0.0,
