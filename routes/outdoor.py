@@ -48,6 +48,8 @@ def _list_outdoor_items(
         query = apply_tenant_filter(query, model, current_user.tenant_id)
     elif tenant_id is not None:
         query = query.filter(model.tenant_id == tenant_id)
+    elif current_user and current_user.tenant_id is not None:
+        query = query.filter(model.tenant_id == current_user.tenant_id)
     if is_waiting is not None:
         query = query.filter(model.is_waiting == is_waiting)
     return query.order_by(*order_by).all()
