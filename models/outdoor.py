@@ -10,6 +10,7 @@ class OutdoorDoctor(Base):
     __tablename__ = "outdoor_doctors"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     name = Column(String, nullable=False)
     specialty = Column(String, nullable=False)
     qualifications = Column(JSONB, default=list)
@@ -29,6 +30,7 @@ class OutdoorDoctor(Base):
     image_url = Column(String, nullable=True)
     disease_image_url = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
+    is_waiting = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -37,12 +39,14 @@ class OutdoorLabTest(Base):
     __tablename__ = "outdoor_lab_tests"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     name = Column(String, nullable=False)
     description = Column(String, nullable=True)
     name_en = Column(String, nullable=False)
     description_en = Column(String, nullable=True)
     image_url = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
+    is_waiting = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -51,8 +55,10 @@ class OutdoorCategory(Base):
     __tablename__ = "outdoor_categories"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     title = Column(String, nullable=False)
     title_en = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
+    is_waiting = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)

@@ -23,6 +23,7 @@ class OutdoorDoctorBase(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     disease_image_url: Optional[str] = Field(None, alias="diseaseImageUrl")
     is_active: bool = Field(True, alias="isActive")
+    is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
@@ -52,6 +53,7 @@ class OutdoorDoctorUpdate(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     disease_image_url: Optional[str] = Field(None, alias="diseaseImageUrl")
     is_active: Optional[bool] = Field(None, alias="isActive")
+    is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -59,6 +61,7 @@ class OutdoorDoctorUpdate(BaseModel):
 
 class OutdoorDoctorResponse(OutdoorDoctorBase):
     id: UUID
+    tenant_id: Optional[UUID] = Field(None, alias="tenantId")
 
 
 class OutdoorLabTestBase(BaseModel):
@@ -68,6 +71,7 @@ class OutdoorLabTestBase(BaseModel):
     description_en: Optional[str] = Field(None, alias="descriptionEn")
     image_url: Optional[str] = Field(None, alias="imageUrl")
     is_active: bool = Field(True, alias="isActive")
+    is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
@@ -84,6 +88,7 @@ class OutdoorLabTestUpdate(BaseModel):
     description_en: Optional[str] = Field(None, alias="descriptionEn")
     image_url: Optional[str] = Field(None, alias="imageUrl")
     is_active: Optional[bool] = Field(None, alias="isActive")
+    is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -91,12 +96,14 @@ class OutdoorLabTestUpdate(BaseModel):
 
 class OutdoorLabTestResponse(OutdoorLabTestBase):
     id: UUID
+    tenant_id: Optional[UUID] = Field(None, alias="tenantId")
 
 
 class OutdoorCategoryBase(BaseModel):
     title: str
     title_en: Optional[str] = Field(None, alias="titleEn")
     is_active: bool = Field(True, alias="isActive")
+    is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
@@ -110,6 +117,7 @@ class OutdoorCategoryUpdate(BaseModel):
     title: Optional[str] = None
     title_en: Optional[str] = Field(None, alias="titleEn")
     is_active: Optional[bool] = Field(None, alias="isActive")
+    is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -117,3 +125,4 @@ class OutdoorCategoryUpdate(BaseModel):
 
 class OutdoorCategoryResponse(OutdoorCategoryBase):
     id: UUID
+    tenant_id: Optional[UUID] = Field(None, alias="tenantId")
