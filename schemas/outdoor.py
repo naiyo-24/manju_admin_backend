@@ -70,6 +70,7 @@ class OutdoorLabTestBase(BaseModel):
     name_en: str = Field(..., alias="nameEn")
     description_en: Optional[str] = Field(None, alias="descriptionEn")
     image_url: Optional[str] = Field(None, alias="imageUrl")
+    video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: bool = Field(True, alias="isActive")
     is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
@@ -87,6 +88,7 @@ class OutdoorLabTestUpdate(BaseModel):
     name_en: Optional[str] = Field(None, alias="nameEn")
     description_en: Optional[str] = Field(None, alias="descriptionEn")
     image_url: Optional[str] = Field(None, alias="imageUrl")
+    video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: Optional[bool] = Field(None, alias="isActive")
     is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")
@@ -102,6 +104,8 @@ class OutdoorLabTestResponse(OutdoorLabTestBase):
 class OutdoorCategoryBase(BaseModel):
     title: str
     title_en: Optional[str] = Field(None, alias="titleEn")
+    image_url: Optional[str] = Field(None, alias="imageUrl")
+    video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: bool = Field(True, alias="isActive")
     is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
@@ -116,6 +120,8 @@ class OutdoorCategoryCreate(OutdoorCategoryBase):
 class OutdoorCategoryUpdate(BaseModel):
     title: Optional[str] = None
     title_en: Optional[str] = Field(None, alias="titleEn")
+    image_url: Optional[str] = Field(None, alias="imageUrl")
+    video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: Optional[bool] = Field(None, alias="isActive")
     is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")

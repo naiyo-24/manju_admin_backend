@@ -224,6 +224,44 @@ def update_outdoor_lab_test(
     return test
 
 
+ALLOWED_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+ALLOWED_VIDEO_EXTS = (".mp4", ".mov", ".webm", ".mkv", ".avi")
+
+
+def _save_outdoor_media(record, prefix: str, record_id: UUID, file: UploadFile, db: Session):
+    """Validate, save image/video under uploads/outdoor, and update image_url or video_url."""
+    filename = file.filename or ""
+    ext = os.path.splitext(filename)[1].lower()
+    if ext in ALLOWED_IMAGE_EXTS:
+        media_type = "IMAGE"
+    elif ext in ALLOWED_VIDEO_EXTS:
+        media_type = "VIDEO"
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file format. Allowed images: .png, .jpg, .jpeg, .webp; videos: .mp4, .mov, .webm, .mkv, .avi",
+        )
+
+    os.makedirs("uploads/outdoor", exist_ok=True)
+    safe_name = os.path.basename(filename)
+    file_path = f"uploads/outdoor/{prefix}_{record_id}_{safe_name}"
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    url = f"/{file_path}"
+    if media_type == "VIDEO":
+        record.video_url = url
+    else:
+        record.image_url = url
+    db.commit()
+    return {
+        "url": url,
+        "mediaType": media_type,
+        "imageUrl": record.image_url,
+        "videoUrl": record.video_url,
+    }
+
+
 @router.delete("/api/admin/outdoor/lab-tests/{test_id}")
 def delete_outdoor_lab_test(
     test_id: UUID,
@@ -237,6 +275,20 @@ def delete_outdoor_lab_test(
     db.delete(test)
     db.commit()
     return {"status": "success", "message": "Outdoor lab test deleted"}
+
+
+@router.post("/api/admin/outdoor/lab-tests/{test_id}/upload-media")
+async def upload_outdoor_lab_test_media(
+    test_id: UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    test = db.query(OutdoorLabTest).filter(OutdoorLabTest.id == test_id).first()
+    if not test:
+        raise HTTPException(status_code=404, detail="Outdoor lab test not found")
+    verify_tenant_access(test, admin_user)
+    return _save_outdoor_media(test, "lab_test", test_id, file, db)
 
 
 @router.get("/api/admin/outdoor/categories", response_model=List[OutdoorCategoryResponse], response_model_by_alias=True)
@@ -295,3 +347,17 @@ def delete_outdoor_category(
     db.delete(cat)
     db.commit()
     return {"status": "success", "message": "Outdoor category deleted"}
+
+
+@router.post("/api/admin/outdoor/categories/{category_id}/upload-media")
+async def upload_outdoor_category_media(
+    category_id: UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    cat = db.query(OutdoorCategory).filter(OutdoorCategory.id == category_id).first()
+    if not cat:
+        raise HTTPException(status_code=404, detail="Outdoor category not found")
+    verify_tenant_access(cat, admin_user)
+    return _save_outdoor_media(cat, "category", category_id, file, db)
