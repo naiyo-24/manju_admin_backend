@@ -11,3 +11,4 @@ from .banner import Banner
 from .clinic_settings import ClinicSettings
 from .payment import Payment
 from .outdoor import OutdoorDoctor, OutdoorLabTest, OutdoorCategory
+from .indoor import IndoorDoctor, IndoorLabTest, IndoorCategory

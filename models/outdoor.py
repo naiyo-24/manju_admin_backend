@@ -30,7 +30,6 @@ class OutdoorDoctor(Base):
     image_url = Column(String, nullable=True)
     disease_image_url = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
-    is_waiting = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -47,7 +46,6 @@ class OutdoorLabTest(Base):
     image_url = Column(String, nullable=True)
     video_url = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
-    is_waiting = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -62,6 +60,5 @@ class OutdoorCategory(Base):
     image_url = Column(String, nullable=True)
     video_url = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
-    is_waiting = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)

@@ -23,7 +23,6 @@ class OutdoorDoctorBase(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     disease_image_url: Optional[str] = Field(None, alias="diseaseImageUrl")
     is_active: bool = Field(True, alias="isActive")
-    is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
@@ -53,7 +52,6 @@ class OutdoorDoctorUpdate(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     disease_image_url: Optional[str] = Field(None, alias="diseaseImageUrl")
     is_active: Optional[bool] = Field(None, alias="isActive")
-    is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -72,7 +70,6 @@ class OutdoorLabTestBase(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: bool = Field(True, alias="isActive")
-    is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
@@ -90,7 +87,6 @@ class OutdoorLabTestUpdate(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: Optional[bool] = Field(None, alias="isActive")
-    is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -107,7 +103,6 @@ class OutdoorCategoryBase(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: bool = Field(True, alias="isActive")
-    is_waiting: bool = Field(True, alias="isWaiting")
     sort_order: int = Field(0, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
@@ -123,7 +118,6 @@ class OutdoorCategoryUpdate(BaseModel):
     image_url: Optional[str] = Field(None, alias="imageUrl")
     video_url: Optional[str] = Field(None, alias="videoUrl")
     is_active: Optional[bool] = Field(None, alias="isActive")
-    is_waiting: Optional[bool] = Field(None, alias="isWaiting")
     sort_order: Optional[int] = Field(None, alias="sortOrder")
 
     model_config = ConfigDict(populate_by_name=True)
