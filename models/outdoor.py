@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Boolean, Integer, DateTime
+from sqlalchemy import Column, String, Boolean, Integer, DateTime, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.orm import relationship
 
 from .database import Base
 
@@ -11,8 +12,9 @@ class OutdoorDoctor(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    category_id = Column(UUID(as_uuid=True), ForeignKey("outdoor_categories.id", ondelete="SET NULL"), nullable=True, index=True)
     name = Column(String, nullable=False)
-    specialty = Column(String, nullable=False)
+    specialty = Column(String, nullable=True)
     qualifications = Column(JSONB, default=list)
     experience_badge = Column(String, nullable=True)
     schedule_day = Column(String, nullable=True)
@@ -20,7 +22,7 @@ class OutdoorDoctor(Base):
     address = Column(String, nullable=True)
 
     name_en = Column(String, nullable=False)
-    specialty_en = Column(String, nullable=False)
+    specialty_en = Column(String, nullable=True)
     qualifications_en = Column(JSONB, default=list)
     experience_badge_en = Column(String, nullable=True)
     schedule_day_en = Column(String, nullable=True)
@@ -32,6 +34,8 @@ class OutdoorDoctor(Base):
     is_active = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    category = relationship("OutdoorCategory")
 
 
 class OutdoorLabTest(Base):

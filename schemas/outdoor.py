@@ -4,8 +4,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class OutdoorDoctorBase(BaseModel):
+    category_id: Optional[UUID] = Field(None, alias="categoryId")
     name: str
-    specialty: str
+    specialty: Optional[str] = None
     qualifications: List[str] = Field(default_factory=list)
     experience_badge: Optional[str] = Field(None, alias="experienceBadge")
     schedule_day: Optional[str] = Field(None, alias="scheduleDay")
@@ -13,7 +14,7 @@ class OutdoorDoctorBase(BaseModel):
     address: Optional[str] = None
 
     name_en: str = Field(..., alias="nameEn")
-    specialty_en: str = Field(..., alias="specialtyEn")
+    specialty_en: Optional[str] = Field(None, alias="specialtyEn")
     qualifications_en: List[str] = Field(default_factory=list, alias="qualificationsEn")
     experience_badge_en: Optional[str] = Field(None, alias="experienceBadgeEn")
     schedule_day_en: Optional[str] = Field(None, alias="scheduleDayEn")
@@ -33,6 +34,7 @@ class OutdoorDoctorCreate(OutdoorDoctorBase):
 
 
 class OutdoorDoctorUpdate(BaseModel):
+    category_id: Optional[UUID] = Field(None, alias="categoryId")
     name: Optional[str] = None
     specialty: Optional[str] = None
     qualifications: Optional[List[str]] = None
@@ -60,6 +62,7 @@ class OutdoorDoctorUpdate(BaseModel):
 class OutdoorDoctorResponse(OutdoorDoctorBase):
     id: UUID
     tenant_id: Optional[UUID] = Field(None, alias="tenantId")
+    category: Optional["OutdoorCategoryResponse"] = None
 
 
 class OutdoorLabTestBase(BaseModel):

@@ -15,7 +15,7 @@ from dependencies import (
 from models.database import get_db
 from models.indoor import IndoorCategory, IndoorDoctor, IndoorLabTest
 from models.user import User
-from routes.outdoor import list_screen_items, save_screen_media
+from routes.outdoor import list_screen_items, save_screen_media, validate_category_access
 from schemas.indoor import (
     IndoorCategoryCreate,
     IndoorCategoryResponse,
@@ -38,12 +38,14 @@ router = APIRouter(tags=["Manju Indoor"])
 @router.get("/api/indoor/doctors", response_model=List[IndoorDoctorResponse], response_model_by_alias=True)
 def get_indoor_doctors(
     tenant_id: Optional[UUID] = None,
+    category_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     return list_screen_items(
         db, IndoorDoctor, tenant_id, current_user,
         IndoorDoctor.sort_order.asc(), IndoorDoctor.created_at.desc(),
+        category_id=category_id,
     )
 
 
@@ -77,10 +79,13 @@ def get_indoor_categories(
 
 @router.get("/api/admin/indoor/doctors", response_model=List[IndoorDoctorResponse], response_model_by_alias=True)
 def admin_get_indoor_doctors(
+    category_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user),
 ):
     query = apply_tenant_filter(db.query(IndoorDoctor), IndoorDoctor, admin_user.tenant_id)
+    if category_id is not None:
+        query = query.filter(IndoorDoctor.category_id == category_id)
     return query.order_by(IndoorDoctor.sort_order.asc(), IndoorDoctor.created_at.desc()).all()
 
 
@@ -90,7 +95,14 @@ def create_indoor_doctor(
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user),
 ):
-    doc = IndoorDoctor(**payload.model_dump(), tenant_id=admin_user.tenant_id)
+    cat = validate_category_access(db, IndoorCategory, payload.category_id, admin_user)
+    data = payload.model_dump()
+    if cat:
+        if not data.get("specialty"):
+            data["specialty"] = cat.title
+        if not data.get("specialty_en"):
+            data["specialty_en"] = cat.title_en or cat.title
+    doc = IndoorDoctor(**data, tenant_id=admin_user.tenant_id)
     db.add(doc)
     db.commit()
     db.refresh(doc)
@@ -108,7 +120,15 @@ def update_indoor_doctor(
     if not doc:
         raise HTTPException(status_code=404, detail="Indoor doctor not found")
     verify_tenant_access(doc, admin_user)
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if "category_id" in updates:
+        cat = validate_category_access(db, IndoorCategory, updates["category_id"], admin_user)
+        if cat:
+            if not updates.get("specialty"):
+                updates["specialty"] = cat.title
+            if not updates.get("specialty_en"):
+                updates["specialty_en"] = cat.title_en or cat.title
+    for k, v in updates.items():
         setattr(doc, k, v)
     db.commit()
     db.refresh(doc)

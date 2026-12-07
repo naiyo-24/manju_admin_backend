@@ -40,6 +40,7 @@ def list_screen_items(
     tenant_id: Optional[UUID],
     current_user: Optional[User],
     *order_by,
+    category_id: Optional[UUID] = None,
 ):
     """Fetch active screen items, scoped by tenant when called by an admin or when tenant_id is passed."""
     query = db.query(model).filter(model.is_active == True)
@@ -49,18 +50,33 @@ def list_screen_items(
         query = query.filter(model.tenant_id == tenant_id)
     elif current_user and current_user.tenant_id is not None:
         query = query.filter(model.tenant_id == current_user.tenant_id)
+    if category_id is not None and hasattr(model, "category_id"):
+        query = query.filter(model.category_id == category_id)
     return query.order_by(*order_by).all()
+
+
+def validate_category_access(db: Session, category_model, category_id: Optional[UUID], admin_user: User):
+    """Validate that a provided department/category exists and belongs to the admin's tenant."""
+    if category_id is None:
+        return None
+    cat = db.query(category_model).filter(category_model.id == category_id).first()
+    if not cat:
+        raise HTTPException(status_code=404, detail="Department/category not found")
+    verify_tenant_access(cat, admin_user)
+    return cat
 
 
 @router.get("/api/outdoor/doctors", response_model=List[OutdoorDoctorResponse], response_model_by_alias=True)
 def get_outdoor_doctors(
     tenant_id: Optional[UUID] = None,
+    category_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     return list_screen_items(
         db, OutdoorDoctor, tenant_id, current_user,
         OutdoorDoctor.sort_order.asc(), OutdoorDoctor.created_at.desc(),
+        category_id=category_id,
     )
 
 
@@ -94,10 +110,13 @@ def get_outdoor_categories(
 
 @router.get("/api/admin/outdoor/doctors", response_model=List[OutdoorDoctorResponse], response_model_by_alias=True)
 def admin_get_outdoor_doctors(
+    category_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user),
 ):
     query = apply_tenant_filter(db.query(OutdoorDoctor), OutdoorDoctor, admin_user.tenant_id)
+    if category_id is not None:
+        query = query.filter(OutdoorDoctor.category_id == category_id)
     return query.order_by(OutdoorDoctor.sort_order.asc(), OutdoorDoctor.created_at.desc()).all()
 
 
@@ -107,7 +126,15 @@ def create_outdoor_doctor(
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user),
 ):
-    doc = OutdoorDoctor(**payload.model_dump(), tenant_id=admin_user.tenant_id)
+    cat = validate_category_access(db, OutdoorCategory, payload.category_id, admin_user)
+    data = payload.model_dump()
+    if cat:
+        data.setdefault("specialty", cat.title)
+        if not data.get("specialty"):
+            data["specialty"] = cat.title
+        if not data.get("specialty_en"):
+            data["specialty_en"] = cat.title_en or cat.title
+    doc = OutdoorDoctor(**data, tenant_id=admin_user.tenant_id)
     db.add(doc)
     db.commit()
     db.refresh(doc)
@@ -125,7 +152,15 @@ def update_outdoor_doctor(
     if not doc:
         raise HTTPException(status_code=404, detail="Outdoor doctor not found")
     verify_tenant_access(doc, admin_user)
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if "category_id" in updates:
+        cat = validate_category_access(db, OutdoorCategory, updates["category_id"], admin_user)
+        if cat:
+            if not updates.get("specialty"):
+                updates["specialty"] = cat.title
+            if not updates.get("specialty_en"):
+                updates["specialty_en"] = cat.title_en or cat.title
+    for k, v in updates.items():
         setattr(doc, k, v)
     db.commit()
     db.refresh(doc)
