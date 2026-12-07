@@ -7,19 +7,19 @@ from models.doctor import Doctor
 from schemas.doctor import DoctorCreate, DoctorUpdate
 
 def get_doctor(db: Session, doctor_id: UUID) -> Optional[Doctor]:
-    return db.query(Doctor).filter(Doctor.id == doctor_id).first()
+    return db.query(Doctor).filter(Doctor.id == doctor_id, Doctor.is_deleted.is_(False)).first()
 
 def get_doctors(
     db: Session,
     skip: int = 0,
-    limit: int = 100,
+    limit: Optional[int] = None,
     tenant_id: Optional[UUID] = None,
     scope_tenant: bool = False,
     include_preferred: bool = False,
     specialty_key: Optional[str] = None,
     search_term: Optional[str] = None,
 ) -> List[Doctor]:
-    query = db.query(Doctor)
+    query = db.query(Doctor).filter(Doctor.is_deleted.is_(False))
     if not include_preferred:
         query = query.filter(Doctor.name != "Preferred")
     if scope_tenant or tenant_id is not None:
@@ -34,7 +34,11 @@ def get_doctors(
                 Doctor.specialty_key.ilike(search_pattern),
             )
         )
-    return query.offset(skip).limit(limit).all()
+    if skip:
+        query = query.offset(skip)
+    if limit is not None:
+        query = query.limit(limit)
+    return query.all()
 
 
 def get_or_create_preferred_doctor(db: Session, tenant_id: Optional[UUID] = None) -> Doctor:
@@ -74,6 +78,7 @@ def update_doctor(db: Session, db_doctor: Doctor, doctor_update: DoctorUpdate) -
     return db_doctor
 
 def delete_doctor(db: Session, db_doctor: Doctor) -> Doctor:
-    db.delete(db_doctor)
+    db_doctor.is_deleted = True
     db.commit()
+    db.refresh(db_doctor)
     return db_doctor

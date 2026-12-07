@@ -16,7 +16,7 @@ class DoctorQuery:
         info: strawberry.Info,
         specialty_key: Optional[str] = None, 
         search_term: Optional[str] = None,
-        limit: int = 10, 
+        limit: Optional[int] = None, 
         skip: int = 0
     ) -> List[DoctorType]:
         """
@@ -39,7 +39,7 @@ class DoctorQuery:
     @strawberry.field
     def get_doctor_by_id(self, doctor_id: UUID) -> Optional[DoctorType]:
         db = next(get_db())
-        db_doctor = db.query(DoctorModel).filter(DoctorModel.id == doctor_id).first()
+        db_doctor = db.query(DoctorModel).filter(DoctorModel.id == doctor_id, DoctorModel.is_deleted.is_(False)).first()
         if not db_doctor:
             return None
         return db_doctor

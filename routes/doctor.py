@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.orm import Session
 from uuid import UUID
-from typing import List
+from typing import List, Optional
 import os
 import aiofiles
 
@@ -32,7 +32,7 @@ def create_doctor(
 @router.get("/", response_model=list[DoctorSchema])
 def get_doctors(
     skip: int = 0, 
-    limit: int = 100, 
+    limit: Optional[int] = None, 
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user) # 🛡️ SECURED
 ):
