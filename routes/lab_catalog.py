@@ -94,7 +94,7 @@ def get_lab_catalog(
     db: Session = Depends(get_db),
     admin_user: User = Depends(get_admin_user) # 🛡️ SECURED
 ):
-    return crud_lab_catalog.get_lab_items(db, skip=skip, limit=limit, tenant_id=admin_user.tenant_id)
+    return crud_lab_catalog.get_lab_items(db, skip=skip, limit=limit)
 
 @router.get("/{item_id}", response_model=LabCatalogSchema)
 def get_lab_item(
@@ -105,7 +105,6 @@ def get_lab_item(
     db_item = crud_lab_catalog.get_lab_item(db, item_id=item_id)
     if not db_item:
         raise HTTPException(status_code=404, detail="Lab item not found")
-    verify_tenant_access(db_item, admin_user)
     return db_item
 
 @router.patch("/{item_id}", response_model=LabCatalogSchema)
@@ -124,7 +123,6 @@ def update_lab_item(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="Lab item not found"
         )
-    verify_tenant_access(db_item, admin_user)
     
     return crud_lab_catalog.update_lab_item(db=db, db_item=db_item, item_update=item_update)
 
@@ -143,7 +141,6 @@ def delete_lab_item(
             status_code=status.HTTP_404_NOT_FOUND, 
             detail="Lab item not found"
         )
-    verify_tenant_access(db_item, admin_user)
     
     crud_lab_catalog.delete_lab_item(db=db, db_item=db_item)
     return None

@@ -27,8 +27,7 @@ class LabBookingQuery:
             return None
 
         if role == "ADMIN":
-            if tenant_id and str(db_booking.tenant_id) != str(tenant_id):
-                raise Exception("Unauthorized access. Record belongs to a different tenant.")
+            pass
         elif str(db_booking.user_id) != str(user_id):
             raise Exception("Unauthorized access. You can only view your own booking.")
 
@@ -45,9 +44,6 @@ class LabBookingQuery:
             
         db = next(get_db())
         query = db.query(LabBookingModel).filter(LabBookingModel.status == BookingStatus.PENDING_CONFIRMATION)
-        tenant_id = info.context.get("tenant_id")
-        if tenant_id:
-            query = query.filter(LabBookingModel.tenant_id == tenant_id)
         
         db_bookings = (
             query
@@ -70,9 +66,6 @@ class LabBookingQuery:
         db = next(get_db())
         
         query = db.query(LabBookingModel)
-        tenant_id = info.context.get("tenant_id")
-        if tenant_id:
-            query = query.filter(LabBookingModel.tenant_id == tenant_id)
         
         if status:
             query = query.filter(LabBookingModel.status == status)

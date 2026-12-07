@@ -24,9 +24,6 @@ class LabCatalogQuery:
         """
         db = next(get_db())
         query = db.query(LabCatalogModel)
-        tenant_id = info.context.get("tenant_id")
-        if tenant_id:
-            query = query.filter(LabCatalogModel.tenant_id == tenant_id)
         
         if type_filter:
             query = query.filter(LabCatalogModel.type == type_filter)

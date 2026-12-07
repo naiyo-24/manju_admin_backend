@@ -48,7 +48,6 @@ def create_lab_booking(
     Patient/Admin Action: Submit a cart of lab tests.
     """
     if current_user.role == "ADMIN":
-        verify_user_or_admin_access(booking.user_id, current_user, db)
         target_user_id = booking.user_id
     else:
         target_user_id = current_user.id
@@ -96,11 +95,8 @@ def cancel_lab_booking(
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
     
-    if str(db_booking.user_id) != str(current_user.id):
-        if current_user.role == "ADMIN":
-            verify_tenant_access(db_booking, current_user)
-        else:
-            raise HTTPException(status_code=403, detail="Not authorized to cancel this booking")
+    if str(db_booking.user_id) != str(current_user.id) and current_user.role != "ADMIN":
+        raise HTTPException(status_code=403, detail="Not authorized to cancel this booking")
 
     booking_update = LabBookingUpdate(status="CANCELLED")
     return crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
@@ -122,11 +118,8 @@ def download_lab_receipt(
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
 
-    if str(db_booking.user_id) != str(current_user.id):
-        if current_user.role == "ADMIN":
-            verify_tenant_access(db_booking, current_user)
-        else:
-            raise HTTPException(status_code=403, detail="Not authorized to access this receipt")
+    if str(db_booking.user_id) != str(current_user.id) and current_user.role != "ADMIN":
+        raise HTTPException(status_code=403, detail="Not authorized to access this receipt")
         
     # Optional authorization check
     # if str(db_booking.user_id) != str(current_user.id):
@@ -159,7 +152,6 @@ async def upload_lab_report(
     db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
-    verify_tenant_access(db_booking, admin_user)
 
     if not file.filename.endswith(('.pdf', '.jpg', '.jpeg', '.png')):
         raise HTTPException(status_code=400, detail="Invalid file format.")
@@ -201,7 +193,6 @@ def update_lab_booking_status(
     db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
-    verify_tenant_access(db_booking, admin_user)
     
     return crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
 
@@ -218,7 +209,6 @@ def delete_lab_booking(
     db_booking = crud_lab_booking.get_lab_booking(db, booking_id=booking_id)
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
-    verify_tenant_access(db_booking, admin_user)
 
     crud_lab_booking.delete_lab_booking(db=db, db_booking=db_booking)
     return None
