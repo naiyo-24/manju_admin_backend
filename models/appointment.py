@@ -14,7 +14,7 @@ class Appointment(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    doctor_id = Column(UUID(as_uuid=True), ForeignKey("doctors.id"), nullable=True)
+    doctor_id = Column(UUID(as_uuid=True), ForeignKey("doctors.id"), nullable=False)
     
     tenant_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     agent_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
