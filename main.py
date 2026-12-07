@@ -37,7 +37,11 @@ app = FastAPI(title="Manju Admin Backend")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://manjupanel.manjumedicalstores.com",
+        "https://outdoor.manjumedicalstores.com",
+        "https://ads.manjumedicalstores.com",
+    ],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -8,7 +8,7 @@ from strawberry.scalars import JSON
 class AppointmentType:
     id: UUID
     user_id: UUID
-    doctor_id: UUID
+    doctor_id: Optional[UUID]
     status: str
     preferred_date: date
     form_details: Optional[JSON]
@@ -19,6 +19,6 @@ class AppointmentType:
     agent_id: Optional[UUID]
     admin_notes: Optional[str]
     
-    doctor: Annotated["DoctorType", strawberry.lazy("graphql_api.types.doctor")]
+    doctor: Optional[Annotated["DoctorType", strawberry.lazy("graphql_api.types.doctor")]]
     agent: Optional[Annotated["UserType", strawberry.lazy("graphql_api.types.user")]]
     shop_bill: Optional[Annotated["ShopBillType", strawberry.lazy("graphql_api.types.shop")]]

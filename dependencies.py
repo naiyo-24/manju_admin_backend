@@ -8,7 +8,9 @@ from typing import Optional
 from models.database import get_db
 from models.user import User
 
-SECRET_KEY = os.getenv("JWT_SECRET", "super-secret-manju-key")
+SECRET_KEY = os.getenv("JWT_SECRET")
+if not SECRET_KEY:
+    raise RuntimeError("JWT_SECRET environment variable is not set")
 ALGORITHM = "HS256"
 
 security = HTTPBearer()
