@@ -161,8 +161,9 @@ async def upload_prescription(
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
 
-    # Validate file type (optional but recommended)
-    if not file.filename.endswith(('.pdf', '.jpg', '.jpeg', '.png')):
+    # Validate file type case-insensitively (mobile cameras often send .JPG / .PNG)
+    filename = file.filename or ""
+    if not filename.lower().endswith(('.pdf', '.jpg', '.jpeg', '.png', '.webp')):
         raise HTTPException(status_code=400, detail="Invalid file format. Use PDF or Images.")
 
     # Create the upload directory if it doesn't exist
@@ -170,7 +171,7 @@ async def upload_prescription(
     os.makedirs(upload_dir, exist_ok=True)
 
     # Securely save the file asynchronously
-    file_extension = file.filename.split(".")[-1]
+    file_extension = filename.rsplit(".", 1)[-1].lower()
     file_path = f"{upload_dir}/app_{appointment_id}.{file_extension}"
     
     async with aiofiles.open(file_path, 'wb') as out_file:
@@ -258,34 +259,31 @@ def download_custom_prescription(
     can.save()
     packet.seek(0)
     
-    # 3. Merge the transparent layer over your existing template
-    try:
-        # Load your specific blank template (Make sure this file is in your server's root folder)
-        existing_pdf = PdfReader(open("assets/F Dr Pad.pdf", "rb"))
-        new_pdf = PdfReader(packet)
-        output = PdfWriter()
-        
-        # Merge the first page
-        page = existing_pdf.pages[0]
-        page.merge_page(new_pdf.pages[0])
-        output.add_page(page)
-        
-        # If the template has more than 1 page, append them as well
-        for i in range(1, len(existing_pdf.pages)):
-            output.add_page(existing_pdf.pages[i])
-            
-        # 4. Save to a stream and return to the user
-        output_stream = io.BytesIO()
-        output.write(output_stream)
-        output_stream.seek(0)
-        
-        file_name = f"Prescription_{patient_name.replace(' ', '_')}.pdf"
-        
-        return StreamingResponse(
-            output_stream, 
-            media_type="application/pdf", 
-            headers={"Content-Disposition": f'attachment; filename="{file_name}"'}
-        )
-        
-    except FileNotFoundError:
-        raise HTTPException(status_code=500, detail="Template F Dr Pad.pdf not found on server")
+    # 3. Merge the transparent layer over your existing template if present, else return standalone PDF
+    file_name = f"Prescription_{patient_name.replace(' ', '_')}.pdf"
+    if os.path.exists("assets/F Dr Pad.pdf"):
+        with open("assets/F Dr Pad.pdf", "rb") as template_file:
+            existing_pdf = PdfReader(template_file)
+            new_pdf = PdfReader(packet)
+            output = PdfWriter()
+
+            # Merge the first page
+            page = existing_pdf.pages[0]
+            page.merge_page(new_pdf.pages[0])
+            output.add_page(page)
+
+            # If the template has more than 1 page, append them as well
+            for i in range(1, len(existing_pdf.pages)):
+                output.add_page(existing_pdf.pages[i])
+
+            output_stream = io.BytesIO()
+            output.write(output_stream)
+            output_stream.seek(0)
+    else:
+        output_stream = packet
+
+    return StreamingResponse(
+        output_stream,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{file_name}"'},
+    )
