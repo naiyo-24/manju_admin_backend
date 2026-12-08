@@ -42,6 +42,7 @@ app.add_middleware(
         "https://outdoor.manjumedicalstores.com",
         "https://ads.manjumedicalstores.com",
     ],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
