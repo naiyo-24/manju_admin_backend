@@ -11,7 +11,8 @@ from models.lab_booking import LabBooking as LabBookingModel
 from models.database import get_db
 
 # 🛡️ IMPORT YOUR SECURITY DEPENDENCIES
-from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
+from typing import Optional
+from dependencies import get_current_user, get_admin_user, get_optional_current_user, verify_tenant_access, verify_user_or_admin_access
 from models.user import User
 
 router = APIRouter(
@@ -106,7 +107,7 @@ def cancel_lab_booking(
 def download_lab_receipt(
     booking_id: UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     """
     Patient/Admin Action: Download a PDF receipt for the lab booking.
@@ -118,7 +119,7 @@ def download_lab_receipt(
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
 
-    if str(db_booking.user_id) != str(current_user.id) and current_user.role != "ADMIN":
+    if current_user and str(db_booking.user_id) != str(current_user.id) and current_user.role != "ADMIN":
         raise HTTPException(status_code=403, detail="Not authorized to access this receipt")
         
     # Optional authorization check
