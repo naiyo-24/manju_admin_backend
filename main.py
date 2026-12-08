@@ -33,6 +33,28 @@ def _ensure_preferred_doctors():
 
 _ensure_preferred_doctors()
 
+
+# Ensure pg_trgm extension and GIN trigram indexes exist for fast ILIKE patient_name search
+def _ensure_search_indexes():
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_appointments_patient_name_trgm "
+                "ON appointments USING gin ((form_details->>'patient_name') gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_lab_bookings_patient_name_trgm "
+                "ON lab_bookings USING gin ((form_details->>'patient_name') gin_trgm_ops)"
+            )
+        )
+
+
+_ensure_search_indexes()
+
 app = FastAPI(title="Manju Admin Backend")
 
 app.add_middleware(

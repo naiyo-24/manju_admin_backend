@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
 from sqlalchemy.orm import Session
+from typing import List, Optional
 from uuid import UUID
 import os
 import aiofiles
@@ -10,10 +11,17 @@ from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from datetime import datetime
-from schemas.appointment import AppointmentCreate, AppointmentUpdate, Appointment as AppointmentSchema
+from schemas.appointment import (
+    AdminAppointmentSearchItem,
+    AppointmentCreate,
+    AppointmentUpdate,
+    Appointment as AppointmentSchema,
+)
 from crud import appointment as crud_appointment
 from crud import doctor as crud_doctor
+from models.appointment import Appointment as AppointmentModel
 from models.database import get_db
+from models.enums import BookingStatus
 
 from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
 from models.user import User
@@ -67,6 +75,57 @@ def cancel_appointment(
         
     appointment_update = AppointmentUpdate(status="CANCELLED")
     return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
+
+@router.get(
+    "/admin/appointments/search",
+    response_model=List[AdminAppointmentSearchItem],
+    response_model_by_alias=True,
+)
+def search_admin_appointments(
+    q: str = "",
+    doctor_id: Optional[str] = None,
+    status: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    """
+    Admin Search: Server-side search over ALL booked appointments (no tenant_id filter).
+    Filters by patient name in form_details->>'patient_name' using ILIKE (backed by pg_trgm GIN index),
+    plus optional doctor_id and status filters, ordered newest-first.
+    """
+    query = db.query(AppointmentModel)
+
+    # Trim search query; when empty, return all appointments ordered by created_at DESC
+    search_term = q.strip()
+    if search_term:
+        # Use JSONB ->> 'patient_name' so PostgreSQL can utilize the GIN trigram index
+        query = query.filter(
+            AppointmentModel.form_details["patient_name"].astext.ilike(f"%{search_term}%")
+        )
+
+    if doctor_id:
+        try:
+            parsed_doctor_id = UUID(doctor_id)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid doctor_id UUID")
+        query = query.filter(AppointmentModel.doctor_id == parsed_doctor_id)
+
+    if status:
+        try:
+            parsed_status = BookingStatus(status.strip().upper())
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid status: {status}")
+        query = query.filter(AppointmentModel.status == parsed_status)
+
+    return (
+        query.order_by(AppointmentModel.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
 
 @router.patch("/admin/appointments/{appointment_id}", response_model=AppointmentSchema)
 def update_appointment(

@@ -1,14 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File, BackgroundTasks
 from sqlalchemy.orm import Session
 from uuid import UUID
 import os
 import aiofiles
 
-from schemas.lab_booking import LabBookingCreate, LabBookingUpdate, LabBooking as LabBookingSchema
+from schemas.lab_booking import (
+    AdminLabBookingSearchItem,
+    LabBookingCreate,
+    LabBookingUpdate,
+    LabBooking as LabBookingSchema,
+)
 from crud import lab_booking as crud_lab_booking
 from models.lab_catalog import LabCatalog as LabCatalogModel
 from models.lab_booking import LabBooking as LabBookingModel
 from models.database import get_db
+from models.enums import BookingStatus
 
 # 🛡️ IMPORT YOUR SECURITY DEPENDENCIES
 from typing import Optional
@@ -136,8 +142,51 @@ def download_lab_receipt(
 
 # ==========================================
 # 💻 ADMIN PANEL ROUTES (Highly Secured)
-
 # ==========================================
+
+
+@router.get(
+    "/admin/lab-bookings/search",
+    response_model=list[AdminLabBookingSearchItem],
+    response_model_by_alias=True,
+)
+def search_admin_lab_bookings(
+    q: str = "",
+    status: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    """
+    Admin Search: Server-side search over ALL lab bookings (no tenant_id filter).
+    Filters by patient name in form_details->>'patient_name' using ILIKE (backed by pg_trgm GIN index),
+    plus optional status filter, ordered newest-first.
+    """
+    query = db.query(LabBookingModel)
+
+    # Trim search query; when empty, return all lab bookings ordered by created_at DESC
+    search_term = q.strip()
+    if search_term:
+        # Use JSONB ->> 'patient_name' so PostgreSQL can utilize the GIN trigram index
+        query = query.filter(
+            LabBookingModel.form_details["patient_name"].astext.ilike(f"%{search_term}%")
+        )
+
+    if status:
+        try:
+            parsed_status = BookingStatus(status.strip().upper())
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid status: {status}")
+        query = query.filter(LabBookingModel.status == parsed_status)
+
+    return (
+        query.order_by(LabBookingModel.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
 
 @router.post("/admin/lab-bookings/{booking_id}/upload-report", response_model=LabBookingSchema)
 async def upload_lab_report(

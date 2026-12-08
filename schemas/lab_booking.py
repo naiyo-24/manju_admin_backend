@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, Any, List
 from uuid import UUID
 from datetime import datetime, date
@@ -36,3 +36,20 @@ class LabBooking(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AdminLabBookingSearchItem(BaseModel):
+    """CamelCase response model matching GraphQL getAdminLabBookings for Flutter Admin search."""
+
+    id: UUID
+    user_id: UUID = Field(..., alias="userId")
+    payment_method: str = Field(..., alias="paymentMethod")
+    booked_items: Any = Field(..., alias="bookedItems")
+    status: BookingStatus
+    total_amount: float = Field(..., alias="totalAmount")
+    preferred_date: date = Field(..., alias="preferredDate")
+    form_details: Optional[Any] = Field(None, alias="formDetails")
+    report_url: Optional[str] = Field(None, alias="reportUrl")
+    created_at: datetime = Field(..., alias="createdAt")
+
+    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
