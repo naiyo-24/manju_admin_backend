@@ -1,10 +1,6 @@
-#!/bin/sh
-'''exec' "/Volumes/Extreme SSD/manju_admin_backend/.venv/bin/python3" "$0" "$@"
-' '''
-# -*- coding: utf-8 -*-
-import re
+#!/Users/mudassar/Project/manju_admin_backend/.venv/bin/python3.14
 import sys
-from chardet.cli.chardetect import main
+from chardet.cli import main
 if __name__ == '__main__':
-    sys.argv[0] = re.sub(r'(-script\.pyw|\.exe)?$', '', sys.argv[0])
+    sys.argv[0] = sys.argv[0].removesuffix('.exe')
     sys.exit(main())
