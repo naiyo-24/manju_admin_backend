@@ -5,7 +5,7 @@ from uuid import UUID
 import os
 import aiofiles
 
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 import io
 from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen import canvas
@@ -221,6 +221,26 @@ def download_custom_prescription(
 
     if str(db_appointment.user_id) != str(current_user.id) and current_user.role != "ADMIN":
         raise HTTPException(status_code=403, detail="Not authorized to access this prescription")
+
+    # Serve the original uploaded file (image or PDF) if present on disk
+    if db_appointment.prescription_url:
+        rel_path = db_appointment.prescription_url.split("?", 1)[0].lstrip("/")
+        if os.path.isfile(rel_path):
+            ext = os.path.splitext(rel_path)[1].lower()
+            mime_map = {
+                ".png": "image/png",
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".webp": "image/webp",
+                ".pdf": "application/pdf",
+            }
+            media_type = mime_map.get(ext, "application/octet-stream")
+            filename = os.path.basename(rel_path)
+            return FileResponse(
+                path=rel_path,
+                media_type=media_type,
+                headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            )
 
     form_details = db_appointment.form_details or {}
     patient_name = form_details.get("patient_name", "Unknown Patient")
