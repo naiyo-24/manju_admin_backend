@@ -12,6 +12,7 @@ os.makedirs("uploads/reports", exist_ok=True)
 os.makedirs("uploads/testimonials", exist_ok=True)
 os.makedirs("uploads/banners", exist_ok=True)
 os.makedirs("uploads/stories", exist_ok=True)
+os.makedirs("uploads/medicine_orders", exist_ok=True)
 
 # Import models to register them with SQLAlchemy
 from models import Base, engine, SessionLocal
@@ -99,6 +100,7 @@ from routes.settings import router as settings_router
 from routes.payment import router as payment_router
 from routes.outdoor import router as outdoor_router
 from routes.indoor import router as indoor_router
+from routes.medicine_order import router as medicine_order_router
 
 app.include_router(auth_router)
 app.include_router(user_router)
@@ -113,6 +115,7 @@ app.include_router(settings_router)
 app.include_router(payment_router)
 app.include_router(outdoor_router)
 app.include_router(indoor_router)
+app.include_router(medicine_order_router)
 
 @app.get("/")
 def read_root():

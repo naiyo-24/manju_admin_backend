@@ -8,6 +8,15 @@ class BookingStatus(str, enum.Enum):
     COMPLETED = "COMPLETED"
     CANCELLED = "CANCELLED"
 
+
+class MedicineOrderStatus(str, enum.Enum):
+    PENDING_CONFIRMATION = "PENDING_CONFIRMATION"
+    CONFIRMED = "CONFIRMED"
+    AGENT_ASSIGNED = "AGENT_ASSIGNED"
+    OUT_FOR_DELIVERY = "OUT_FOR_DELIVERY"
+    DELIVERED = "DELIVERED"
+    CANCELLED = "CANCELLED"
+
 class AccountType(str, enum.Enum):
     ASSET = "ASSET"
     LIABILITY = "LIABILITY"
