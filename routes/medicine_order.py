@@ -158,6 +158,28 @@ def download_medicine_prescription(
 # ---------------------------------------------------------------------------
 
 @router.get(
+    "/admin/medicine-orders/search",
+    response_model=List[MedicineOrderResponse],
+    response_model_by_alias=True,
+)
+def admin_search_medicine_orders(
+    q: str = "",
+    status: Optional[MedicineOrderStatus] = None,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    """
+    Admin Search: Paginated server-side search over ALL medicine orders (no tenant_id filter).
+    Filters by patient_name, phone, delivery_address (ILIKE), or exact UUID id, plus optional status.
+    """
+    return crud_medicine_order.search_admin_medicine_orders(
+        db, q=q, status=status, limit=limit, offset=offset
+    )
+
+
+@router.get(
     "/admin/medicine-orders",
     response_model=List[MedicineOrderResponse],
     response_model_by_alias=True,

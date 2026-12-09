@@ -32,17 +32,24 @@ def search_admin_medicine_orders(
     limit: int = 50,
     offset: int = 0,
 ) -> List[MedicineOrder]:
-    """Global admin listing/search over all medicine orders (no tenant_id filter)."""
+    """
+    Global admin listing/search over all medicine orders (no tenant_id filter).
+    Matches phone, patient_name, delivery_address (ILIKE), or exact UUID id when q is a UUID.
+    """
     query = db.query(MedicineOrder)
     search_term = q.strip()
     if search_term:
         pattern = f"%{search_term}%"
-        query = query.filter(
-            or_(
-                MedicineOrder.phone.ilike(pattern),
-                MedicineOrder.patient_name.ilike(pattern),
-            )
-        )
+        filters = [
+            MedicineOrder.phone.ilike(pattern),
+            MedicineOrder.patient_name.ilike(pattern),
+            MedicineOrder.delivery_address.ilike(pattern),
+        ]
+        try:
+            filters.append(MedicineOrder.id == UUID(search_term))
+        except ValueError:
+            pass
+        query = query.filter(or_(*filters))
     if status is not None:
         query = query.filter(MedicineOrder.status == status)
     return (

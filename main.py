@@ -34,6 +34,46 @@ def _ensure_preferred_doctors():
 
 _ensure_preferred_doctors()
 
+
+# Ensure pg_trgm extension and GIN/composite indexes exist for fast ILIKE search
+def _ensure_search_indexes():
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_appointments_patient_name_trgm "
+                "ON appointments USING gin ((form_details->>'patient_name') gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_lab_bookings_patient_name_trgm "
+                "ON lab_bookings USING gin ((form_details->>'patient_name') gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_medicine_orders_phone_trgm "
+                "ON medicine_orders USING gin (phone gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_medicine_orders_patient_name_trgm "
+                "ON medicine_orders USING gin (patient_name gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_medicine_orders_status_created_at "
+                "ON medicine_orders (status, created_at DESC)"
+            )
+        )
+
+
+_ensure_search_indexes()
+
 app = FastAPI(title="Manju Admin Backend")
 
 app.add_middleware(
