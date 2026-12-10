@@ -12,3 +12,4 @@ from .clinic_settings import ClinicSettings
 from .payment import Payment
 from .outdoor import OutdoorDoctor, OutdoorLabTest, OutdoorCategory
 from .indoor import IndoorDoctor, IndoorLabTest, IndoorCategory
+from .medicine_order import MedicineOrder
