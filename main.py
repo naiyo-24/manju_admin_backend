@@ -143,6 +143,7 @@ from routes.outdoor import router as outdoor_router
 from routes.indoor import router as indoor_router
 from routes.app_update import router as app_update_router
 from routes.medicine_order import router as medicine_order_router
+from routes.ws_medicine_orders import router as ws_medicine_orders_router
 
 app.include_router(auth_router)
 app.include_router(user_router)
@@ -159,6 +160,7 @@ app.include_router(outdoor_router)
 app.include_router(indoor_router)
 app.include_router(app_update_router)
 app.include_router(medicine_order_router)
+app.include_router(ws_medicine_orders_router)
 
 @app.get("/")
 def read_root():

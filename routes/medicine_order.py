@@ -14,6 +14,7 @@ from dependencies import get_admin_user, get_current_user
 from models.database import get_db
 from models.enums import MedicineOrderStatus
 from models.user import User
+from routes.ws_medicine_orders import medicine_order_ws_manager
 from schemas.medicine_order import MedicineOrderResponse, MedicineOrderUpdate
 
 router = APIRouter(prefix="/api", tags=["Medicine Orders"])
@@ -68,7 +69,7 @@ async def create_user_medicine_order(
     order_id = uuid.uuid4()
     prescription_url = _save_medicine_prescription(order_id, file)
 
-    return crud_medicine_order.create_medicine_order(
+    order = crud_medicine_order.create_medicine_order(
         db,
         id=order_id,
         user_id=current_user.id,
@@ -81,6 +82,14 @@ async def create_user_medicine_order(
         delivery_address=delivery_address,
         notes=notes,
     )
+    await medicine_order_ws_manager.broadcast(
+        {
+            "type": "NEW_MEDICINE_ORDER",
+            "order_id": str(order.id),
+            "patient_name": order.patient_name,
+        }
+    )
+    return order
 
 
 @router.get(
@@ -229,7 +238,7 @@ async def admin_create_medicine_order(
     order_id = uuid.uuid4()
     prescription_url = _save_medicine_prescription(order_id, file)
 
-    return crud_medicine_order.create_medicine_order(
+    order = crud_medicine_order.create_medicine_order(
         db,
         id=order_id,
         user_id=user_id,
@@ -246,6 +255,14 @@ async def admin_create_medicine_order(
         total_amount=total_amount,
         status=parsed_status,
     )
+    await medicine_order_ws_manager.broadcast(
+        {
+            "type": "NEW_MEDICINE_ORDER",
+            "order_id": str(order.id),
+            "patient_name": order.patient_name,
+        }
+    )
+    return order
 
 
 @router.post(
