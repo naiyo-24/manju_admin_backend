@@ -87,6 +87,7 @@ async def create_user_medicine_order(
             "type": "NEW_MEDICINE_ORDER",
             "order_id": str(order.id),
             "patient_name": order.patient_name,
+            "order": MedicineOrderResponse.model_validate(order).model_dump(mode="json", by_alias=True),
         }
     )
     return order
@@ -260,6 +261,7 @@ async def admin_create_medicine_order(
             "type": "NEW_MEDICINE_ORDER",
             "order_id": str(order.id),
             "patient_name": order.patient_name,
+            "order": MedicineOrderResponse.model_validate(order).model_dump(mode="json", by_alias=True),
         }
     )
     return order
