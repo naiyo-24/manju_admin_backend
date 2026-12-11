@@ -5,7 +5,7 @@ from sqlalchemy import or_
 
 from graphql_api.types.lab_catalog import LabCatalogType 
 from models.lab_catalog import LabCatalog as LabCatalogModel
-from models.database import get_db
+from models.database import SessionLocal
 
 @strawberry.type
 class LabCatalogQuery:
@@ -22,24 +22,23 @@ class LabCatalogQuery:
         """
         Discovery Query: Fetches the catalog with optional type filtering and search.
         """
-        db = next(get_db())
-        query = db.query(LabCatalogModel)
-        
-        if type_filter:
-            query = query.filter(LabCatalogModel.type == type_filter)
+        with SessionLocal() as db:
+            query = db.query(LabCatalogModel)
             
-        if search_term:
-            # ILIKE makes it case-insensitive. Search by title.
-            search_pattern = f"%{search_term}%"
-            query = query.filter(LabCatalogModel.title.ilike(search_pattern))
-            
-        db_items = query.offset(skip).limit(limit).all()
-        return db_items
+            if type_filter:
+                query = query.filter(LabCatalogModel.type == type_filter)
+                
+            if search_term:
+                # ILIKE makes it case-insensitive. Search by title.
+                search_pattern = f"%{search_term}%"
+                query = query.filter(LabCatalogModel.title.ilike(search_pattern))
+                
+            return query.offset(skip).limit(limit).all()
 
     @strawberry.field
     def get_lab_item_by_id(self, item_id: UUID) -> Optional[LabCatalogType]:
-        db = next(get_db())
-        db_item = db.query(LabCatalogModel).filter(LabCatalogModel.id == item_id).first()
-        if not db_item:
-            return None
-        return db_item
+        with SessionLocal() as db:
+            db_item = db.query(LabCatalogModel).filter(LabCatalogModel.id == item_id).first()
+            if not db_item:
+                return None
+            return db_item

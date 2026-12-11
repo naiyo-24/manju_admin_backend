@@ -4,7 +4,7 @@ from uuid import UUID
 from datetime import datetime
 
 from models.banner import Banner as BannerModel
-from models.database import get_db
+from models.database import SessionLocal
 
 @strawberry.type
 class BannerType:
@@ -22,9 +22,6 @@ class BannerQuery:
         """
         Fetches all active advertisement banners for the Flutter Home Screen Carousel.
         """
-        db = next(get_db())
-        
-        # Only fetch banners where is_active is True
-        banners = db.query(BannerModel).filter(BannerModel.is_active == True).all()
-        
-        return banners
+        with SessionLocal() as db:
+            # Only fetch banners where is_active is True
+            return db.query(BannerModel).filter(BannerModel.is_active == True).all()

@@ -3,7 +3,7 @@ from typing import Optional
 from uuid import UUID
 
 from models.clinic_settings import ClinicSettings as ClinicSettingsModel
-from models.database import get_db
+from models.database import SessionLocal
 
 @strawberry.type
 class ClinicSettingsType:
@@ -22,9 +22,6 @@ class SettingsQuery:
         """
         Public/App Action: Fetches the clinic's dynamic contact information.
         """
-        db = next(get_db())
-        
-        # Always fetch the first row
-        db_settings = db.query(ClinicSettingsModel).first()
-        
-        return db_settings
+        with SessionLocal() as db:
+            # Always fetch the first row
+            return db.query(ClinicSettingsModel).first()

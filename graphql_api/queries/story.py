@@ -4,7 +4,7 @@ from uuid import UUID
 
 from graphql_api.types.story import StoryType 
 from models.story import Story as StoryModel
-from models.database import get_db
+from models.database import SessionLocal
 
 @strawberry.type
 class StoryQuery:
@@ -16,28 +16,23 @@ class StoryQuery:
         The mobile app uses this on the home screen to show active testimonials.
         Orders them by newest first.
         """
-        db = next(get_db())
-        
-        db_stories = (
-            db.query(StoryModel)
-            .order_by(StoryModel.created_at.desc())
-            .offset(skip)
-            .limit(limit)
-            .all()
-        )
-        
-        return db_stories
+        with SessionLocal() as db:
+            db_stories = (
+                db.query(StoryModel)
+                .order_by(StoryModel.created_at.desc())
+                .offset(skip)
+                .limit(limit)
+                .all()
+            )
+            return db_stories
 
     @strawberry.field
     def get_story_by_id(self, story_id: UUID) -> Optional[StoryType]:
         """
         Detail Query: Fetches a specific story if opened directly via a link.
         """
-        db = next(get_db())
-        
-        db_story = db.query(StoryModel).filter(StoryModel.id == story_id).first()
-        
-        if not db_story:
-            return None
-            
-        return db_story
+        with SessionLocal() as db:
+            db_story = db.query(StoryModel).filter(StoryModel.id == story_id).first()
+            if not db_story:
+                return None
+            return db_story
