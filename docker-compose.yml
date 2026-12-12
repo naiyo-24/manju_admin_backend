@@ -40,6 +40,18 @@ services:
     networks:
       - manju_admin_backend_net
 
+  redis:
+    image: redis:7-alpine
+    restart: always
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - manju_admin_backend_net
+
   backend:
     build:
       context: .
@@ -49,10 +61,13 @@ services:
       - .env
     environment:
       DB_HOST: db
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8039:8039"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - manju_admin_backend_net

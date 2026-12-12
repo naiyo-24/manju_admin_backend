@@ -2,9 +2,11 @@ import strawberry
 from typing import Optional, List
 from uuid import UUID
 
+from datetime import datetime
 from graphql_api.types.story import StoryType 
 from models.story import Story as StoryModel
 from models.database import SessionLocal
+from utils.cache import get_cache, set_cache
 
 @strawberry.type
 class StoryQuery:
@@ -16,6 +18,20 @@ class StoryQuery:
         The mobile app uses this on the home screen to show active testimonials.
         Orders them by newest first.
         """
+        cache_key = f"stories:list:{skip}:{limit}"
+        cached = get_cache(cache_key)
+        if cached is not None:
+            return [
+                StoryType(
+                    id=UUID(s["id"]),
+                    media_type=s["media_type"],
+                    media_url=s["media_url"],
+                    caption=s.get("caption"),
+                    view_count=s["view_count"],
+                    created_at=datetime.fromisoformat(s["created_at"]),
+                )
+                for s in cached
+            ]
         with SessionLocal() as db:
             db_stories = (
                 db.query(StoryModel)
@@ -23,6 +39,21 @@ class StoryQuery:
                 .offset(skip)
                 .limit(limit)
                 .all()
+            )
+            set_cache(
+                cache_key,
+                [
+                    {
+                        "id": str(s.id),
+                        "media_type": s.media_type,
+                        "media_url": s.media_url,
+                        "caption": s.caption,
+                        "view_count": s.view_count,
+                        "created_at": s.created_at.isoformat(),
+                    }
+                    for s in db_stories
+                ],
+                ttl=300,
             )
             return db_stories
 

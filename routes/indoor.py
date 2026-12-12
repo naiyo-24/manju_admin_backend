@@ -16,6 +16,7 @@ from models.database import get_db
 from models.indoor import IndoorCategory, IndoorDoctor, IndoorLabTest
 from models.user import User
 from routes.outdoor import list_screen_items, save_screen_media, validate_category_access
+from utils.cache import get_cache, set_cache
 from schemas.indoor import (
     IndoorCategoryCreate,
     IndoorCategoryResponse,
@@ -42,11 +43,18 @@ def get_indoor_doctors(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    return list_screen_items(
+    cache_key = f"indoor:doctors:{tenant_id}:{current_user.tenant_id if current_user else None}:{category_id}"
+    cached = get_cache(cache_key)
+    if cached is not None:
+        return cached
+    items = list_screen_items(
         db, IndoorDoctor, tenant_id, current_user,
         IndoorDoctor.sort_order.asc(), IndoorDoctor.created_at.desc(),
         category_id=category_id,
     )
+    serialized = [IndoorDoctorResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
+    set_cache(cache_key, serialized, ttl=300)
+    return serialized
 
 
 @router.get("/api/indoor/lab-tests", response_model=List[IndoorLabTestResponse], response_model_by_alias=True)
@@ -55,10 +63,17 @@ def get_indoor_lab_tests(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    return list_screen_items(
+    cache_key = f"indoor:lab_tests:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cached = get_cache(cache_key)
+    if cached is not None:
+        return cached
+    items = list_screen_items(
         db, IndoorLabTest, tenant_id, current_user,
         IndoorLabTest.sort_order.asc(), IndoorLabTest.created_at.desc(),
     )
+    serialized = [IndoorLabTestResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
+    set_cache(cache_key, serialized, ttl=300)
+    return serialized
 
 
 @router.get("/api/indoor/categories", response_model=List[IndoorCategoryResponse], response_model_by_alias=True)
@@ -67,10 +82,17 @@ def get_indoor_categories(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    return list_screen_items(
+    cache_key = f"indoor:categories:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cached = get_cache(cache_key)
+    if cached is not None:
+        return cached
+    items = list_screen_items(
         db, IndoorCategory, tenant_id, current_user,
         IndoorCategory.sort_order.asc(), IndoorCategory.created_at.asc(),
     )
+    serialized = [IndoorCategoryResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
+    set_cache(cache_key, serialized, ttl=300)
+    return serialized
 
 
 # ---------------------------------------------------------------------------

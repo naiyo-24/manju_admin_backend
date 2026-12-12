@@ -15,6 +15,7 @@ from dependencies import (
 from models.database import get_db
 from models.outdoor import OutdoorCategory, OutdoorDoctor, OutdoorLabTest
 from models.user import User
+from utils.cache import get_cache, set_cache
 from schemas.outdoor import (
     OutdoorCategoryCreate,
     OutdoorCategoryResponse,
@@ -73,11 +74,18 @@ def get_outdoor_doctors(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    return list_screen_items(
+    cache_key = f"outdoor:doctors:{tenant_id}:{current_user.tenant_id if current_user else None}:{category_id}"
+    cached = get_cache(cache_key)
+    if cached is not None:
+        return cached
+    items = list_screen_items(
         db, OutdoorDoctor, tenant_id, current_user,
         OutdoorDoctor.sort_order.asc(), OutdoorDoctor.created_at.desc(),
         category_id=category_id,
     )
+    serialized = [OutdoorDoctorResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
+    set_cache(cache_key, serialized, ttl=300)
+    return serialized
 
 
 @router.get("/api/outdoor/lab-tests", response_model=List[OutdoorLabTestResponse], response_model_by_alias=True)
@@ -86,10 +94,17 @@ def get_outdoor_lab_tests(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    return list_screen_items(
+    cache_key = f"outdoor:lab_tests:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cached = get_cache(cache_key)
+    if cached is not None:
+        return cached
+    items = list_screen_items(
         db, OutdoorLabTest, tenant_id, current_user,
         OutdoorLabTest.sort_order.asc(), OutdoorLabTest.created_at.desc(),
     )
+    serialized = [OutdoorLabTestResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
+    set_cache(cache_key, serialized, ttl=300)
+    return serialized
 
 
 @router.get("/api/outdoor/categories", response_model=List[OutdoorCategoryResponse], response_model_by_alias=True)
@@ -98,10 +113,17 @@ def get_outdoor_categories(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    return list_screen_items(
+    cache_key = f"outdoor:categories:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cached = get_cache(cache_key)
+    if cached is not None:
+        return cached
+    items = list_screen_items(
         db, OutdoorCategory, tenant_id, current_user,
         OutdoorCategory.sort_order.asc(), OutdoorCategory.created_at.asc(),
     )
+    serialized = [OutdoorCategoryResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
+    set_cache(cache_key, serialized, ttl=300)
+    return serialized
 
 
 # ---------------------------------------------------------------------------

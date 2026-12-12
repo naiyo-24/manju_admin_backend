@@ -6,6 +6,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from schemas.app_update import AppVersionResponse
+from utils.cache import get_cache, set_cache
 
 router = APIRouter(prefix="/api/app", tags=["App Updates"])
 
@@ -93,9 +94,17 @@ async def get_app_version(
     if cached and now < cached[0]:
         return cached[1]
 
+    redis_key = f"app_update:{platform}"
+    redis_cached = get_cache(redis_key)
+    if redis_cached:
+        result = AppVersionResponse(**redis_cached)
+        _version_cache[platform] = (now + CACHE_TTL_SECONDS, result)
+        return result
+
     try:
         result = await _fetch_github_release(platform)
         _version_cache[platform] = (now + CACHE_TTL_SECONDS, result)
+        set_cache(redis_key, result.model_dump(mode="json"), ttl=int(CACHE_TTL_SECONDS))
         return result
     except Exception:
         return _build_env_fallback(platform)

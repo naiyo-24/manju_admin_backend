@@ -14,3 +14,4 @@ pypdf
 reportlab<4.3
 razorpay==1.4.1
 setuptools<81
+redis
