@@ -78,8 +78,35 @@ class DoctorQuery:
 
     @strawberry.field
     def get_doctor_by_id(self, doctor_id: UUID) -> Optional[DoctorType]:
+        cache_key = f"doctors:id:{doctor_id}"
+        cached = get_cache(cache_key)
+        if cached is not None:
+            return DoctorType(
+                id=UUID(cached["id"]),
+                name=cached["name"],
+                specialty_key=cached["specialty_key"],
+                experience=cached.get("experience"),
+                fee=cached["fee"],
+                image_url=cached.get("image_url"),
+                about=cached.get("about"),
+                created_at=datetime.fromisoformat(cached["created_at"]),
+            )
         with SessionLocal() as db:
             db_doctor = db.query(DoctorModel).filter(DoctorModel.id == doctor_id, DoctorModel.is_deleted.is_(False)).first()
             if not db_doctor:
                 return None
+            set_cache(
+                cache_key,
+                {
+                    "id": str(db_doctor.id),
+                    "name": db_doctor.name,
+                    "specialty_key": db_doctor.specialty_key,
+                    "experience": db_doctor.experience,
+                    "fee": db_doctor.fee,
+                    "image_url": db_doctor.image_url,
+                    "about": db_doctor.about,
+                    "created_at": db_doctor.created_at.isoformat(),
+                },
+                ttl=300,
+            )
             return db_doctor

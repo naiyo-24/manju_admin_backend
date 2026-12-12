@@ -76,8 +76,35 @@ class LabCatalogQuery:
 
     @strawberry.field
     def get_lab_item_by_id(self, item_id: UUID) -> Optional[LabCatalogType]:
+        cache_key = f"lab_catalog:id:{item_id}"
+        cached = get_cache(cache_key)
+        if cached is not None:
+            return LabCatalogType(
+                id=UUID(cached["id"]),
+                type=cached["type"],
+                title=cached["title"],
+                description=cached.get("description"),
+                price=cached["price"],
+                preparation_notes=cached.get("preparation_notes"),
+                is_home_collection_available=cached["is_home_collection_available"],
+                created_at=datetime.fromisoformat(cached["created_at"]),
+            )
         with SessionLocal() as db:
             db_item = db.query(LabCatalogModel).filter(LabCatalogModel.id == item_id).first()
             if not db_item:
                 return None
+            set_cache(
+                cache_key,
+                {
+                    "id": str(db_item.id),
+                    "type": db_item.type,
+                    "title": db_item.title,
+                    "description": db_item.description,
+                    "price": db_item.price,
+                    "preparation_notes": db_item.preparation_notes,
+                    "is_home_collection_available": db_item.is_home_collection_available,
+                    "created_at": db_item.created_at.isoformat(),
+                },
+                ttl=300,
+            )
             return db_item

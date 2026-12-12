@@ -62,8 +62,31 @@ class StoryQuery:
         """
         Detail Query: Fetches a specific story if opened directly via a link.
         """
+        cache_key = f"stories:id:{story_id}"
+        cached = get_cache(cache_key)
+        if cached is not None:
+            return StoryType(
+                id=UUID(cached["id"]),
+                media_type=cached["media_type"],
+                media_url=cached["media_url"],
+                caption=cached.get("caption"),
+                view_count=cached["view_count"],
+                created_at=datetime.fromisoformat(cached["created_at"]),
+            )
         with SessionLocal() as db:
             db_story = db.query(StoryModel).filter(StoryModel.id == story_id).first()
             if not db_story:
                 return None
+            set_cache(
+                cache_key,
+                {
+                    "id": str(db_story.id),
+                    "media_type": db_story.media_type,
+                    "media_url": db_story.media_url,
+                    "caption": db_story.caption,
+                    "view_count": db_story.view_count,
+                    "created_at": db_story.created_at.isoformat(),
+                },
+                ttl=300,
+            )
             return db_story
