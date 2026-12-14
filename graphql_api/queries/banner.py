@@ -50,6 +50,6 @@ class BannerQuery:
                     }
                     for b in banners
                 ],
-                ttl=300,
+                ttl=86400,
             )
             return banners

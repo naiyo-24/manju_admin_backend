@@ -30,6 +30,8 @@ def create_doctor(
     """
     created = crud_doctor.create_doctor(db=db, doctor=doctor, context_tenant_id=admin_user.tenant_id)
     bump_version("doctors")
+    bump_version("outdoor")
+    bump_version("indoor")
     return created
 
 @router.get("/", response_model=list[DoctorSchema])
@@ -88,6 +90,8 @@ async def upload_doctor_image(
     doctor_update = DoctorUpdate(image_url=public_url)
     updated = crud_doctor.update_doctor(db=db, db_doctor=db_doctor, doctor_update=doctor_update)
     bump_version("doctors")
+    bump_version("outdoor")
+    bump_version("indoor")
     return updated
 
 @router.patch("/{doctor_id}", response_model=DoctorSchema)
@@ -110,6 +114,8 @@ def update_doctor(
     
     updated = crud_doctor.update_doctor(db=db, db_doctor=db_doctor, doctor_update=doctor_update)
     bump_version("doctors")
+    bump_version("outdoor")
+    bump_version("indoor")
     return updated
 
 @router.delete("/{doctor_id}", status_code=status.HTTP_204_NO_CONTENT)

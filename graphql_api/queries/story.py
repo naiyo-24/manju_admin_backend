@@ -53,7 +53,7 @@ class StoryQuery:
                     }
                     for s in db_stories
                 ],
-                ttl=300,
+                ttl=86400,
             )
             return db_stories
 
@@ -87,6 +87,6 @@ class StoryQuery:
                     "view_count": db_story.view_count,
                     "created_at": db_story.created_at.isoformat(),
                 },
-                ttl=300,
+                ttl=86400,
             )
             return db_story

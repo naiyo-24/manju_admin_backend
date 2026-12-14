@@ -72,7 +72,7 @@ class DoctorQuery:
                         }
                         for d in doctors
                     ],
-                    ttl=300,
+                    ttl=86400,
                 )
             return doctors
 
@@ -107,6 +107,6 @@ class DoctorQuery:
                     "about": db_doctor.about,
                     "created_at": db_doctor.created_at.isoformat(),
                 },
-                ttl=300,
+                ttl=86400,
             )
             return db_doctor

@@ -47,6 +47,6 @@ class SettingsQuery:
                         "address": db_settings.address,
                         "support_hours": db_settings.support_hours,
                     },
-                    ttl=600,
+                    ttl=86400,
                 )
             return db_settings

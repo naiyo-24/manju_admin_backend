@@ -84,7 +84,7 @@ def get_outdoor_doctors(
         category_id=category_id,
     )
     serialized = [OutdoorDoctorResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
-    set_cache(cache_key, serialized, ttl=300)
+    set_cache(cache_key, serialized, ttl=86400)
     return serialized
 
 
@@ -103,7 +103,7 @@ def get_outdoor_lab_tests(
         OutdoorLabTest.sort_order.asc(), OutdoorLabTest.created_at.desc(),
     )
     serialized = [OutdoorLabTestResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
-    set_cache(cache_key, serialized, ttl=300)
+    set_cache(cache_key, serialized, ttl=86400)
     return serialized
 
 
@@ -122,7 +122,7 @@ def get_outdoor_categories(
         OutdoorCategory.sort_order.asc(), OutdoorCategory.created_at.asc(),
     )
     serialized = [OutdoorCategoryResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
-    set_cache(cache_key, serialized, ttl=300)
+    set_cache(cache_key, serialized, ttl=86400)
     return serialized
 
 

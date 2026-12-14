@@ -53,7 +53,7 @@ def get_indoor_doctors(
         category_id=category_id,
     )
     serialized = [IndoorDoctorResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
-    set_cache(cache_key, serialized, ttl=300)
+    set_cache(cache_key, serialized, ttl=86400)
     return serialized
 
 
@@ -72,7 +72,7 @@ def get_indoor_lab_tests(
         IndoorLabTest.sort_order.asc(), IndoorLabTest.created_at.desc(),
     )
     serialized = [IndoorLabTestResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
-    set_cache(cache_key, serialized, ttl=300)
+    set_cache(cache_key, serialized, ttl=86400)
     return serialized
 
 
@@ -91,7 +91,7 @@ def get_indoor_categories(
         IndoorCategory.sort_order.asc(), IndoorCategory.created_at.asc(),
     )
     serialized = [IndoorCategoryResponse.model_validate(i).model_dump(mode="json", by_alias=True) for i in items]
-    set_cache(cache_key, serialized, ttl=300)
+    set_cache(cache_key, serialized, ttl=86400)
     return serialized
 
 

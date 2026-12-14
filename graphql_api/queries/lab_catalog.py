@@ -66,7 +66,7 @@ class LabCatalogQuery:
                         }
                         for item in db_items
                     ],
-                    ttl=300,
+                    ttl=86400,
                 )
             return db_items
 
@@ -97,6 +97,6 @@ class LabCatalogQuery:
                     "turnaround_time": db_item.turnaround_time,
                     "includes": db_item.includes,
                 },
-                ttl=300,
+                ttl=86400,
             )
             return db_item
