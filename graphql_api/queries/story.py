@@ -18,8 +18,9 @@ class StoryQuery:
         The mobile app uses this on the home screen to show active testimonials.
         Orders them by newest first.
         """
-        cache_key = f"stories:v{get_version('stories')}:list:{skip}:{limit}"
-        cached = get_cache(cache_key)
+        ver = get_version("stories")
+        cache_key = f"stories:v{ver}:list:{skip}:{limit}" if ver is not None else None
+        cached = get_cache(cache_key) if cache_key else None
         if cached is not None:
             return [
                 StoryType(
@@ -40,21 +41,22 @@ class StoryQuery:
                 .limit(limit)
                 .all()
             )
-            set_cache(
-                cache_key,
-                [
-                    {
-                        "id": str(s.id),
-                        "media_type": s.media_type,
-                        "media_url": s.media_url,
-                        "caption": s.caption,
-                        "view_count": s.view_count,
-                        "created_at": s.created_at.isoformat(),
-                    }
-                    for s in db_stories
-                ],
-                ttl=86400,
-            )
+            if cache_key:
+                set_cache(
+                    cache_key,
+                    [
+                        {
+                            "id": str(s.id),
+                            "media_type": s.media_type,
+                            "media_url": s.media_url,
+                            "caption": s.caption,
+                            "view_count": s.view_count,
+                            "created_at": s.created_at.isoformat(),
+                        }
+                        for s in db_stories
+                    ],
+                    ttl=86400,
+                )
             return db_stories
 
     @strawberry.field
@@ -62,8 +64,9 @@ class StoryQuery:
         """
         Detail Query: Fetches a specific story if opened directly via a link.
         """
-        cache_key = f"stories:v{get_version('stories')}:id:{story_id}"
-        cached = get_cache(cache_key)
+        ver = get_version("stories")
+        cache_key = f"stories:v{ver}:id:{story_id}" if ver is not None else None
+        cached = get_cache(cache_key) if cache_key else None
         if cached is not None:
             return StoryType(
                 id=UUID(cached["id"]),
@@ -77,16 +80,17 @@ class StoryQuery:
             db_story = db.query(StoryModel).filter(StoryModel.id == story_id).first()
             if not db_story:
                 return None
-            set_cache(
-                cache_key,
-                {
-                    "id": str(db_story.id),
-                    "media_type": db_story.media_type,
-                    "media_url": db_story.media_url,
-                    "caption": db_story.caption,
-                    "view_count": db_story.view_count,
-                    "created_at": db_story.created_at.isoformat(),
-                },
-                ttl=86400,
-            )
+            if cache_key:
+                set_cache(
+                    cache_key,
+                    {
+                        "id": str(db_story.id),
+                        "media_type": db_story.media_type,
+                        "media_url": db_story.media_url,
+                        "caption": db_story.caption,
+                        "view_count": db_story.view_count,
+                        "created_at": db_story.created_at.isoformat(),
+                    },
+                    ttl=86400,
+                )
             return db_story

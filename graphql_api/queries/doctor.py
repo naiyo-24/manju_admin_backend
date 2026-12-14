@@ -27,8 +27,9 @@ class DoctorQuery:
         """
         is_admin = info.context.get("role") == "ADMIN"
         tenant_id = info.context.get("tenant_id") if is_admin else None
-        cache_key = f"doctors:v{get_version('doctors')}:list:{tenant_id}:{is_admin}:{specialty_key}:{skip}:{limit}"
-        if not search_term:
+        ver = get_version("doctors")
+        cache_key = f"doctors:v{ver}:list:{tenant_id}:{is_admin}:{specialty_key}:{skip}:{limit}" if ver is not None else None
+        if not search_term and cache_key:
             cached = get_cache(cache_key)
             if cached is not None:
                 return [
@@ -56,7 +57,7 @@ class DoctorQuery:
                 specialty_key=specialty_key,
                 search_term=search_term,
             )
-            if not search_term:
+            if not search_term and cache_key:
                 set_cache(
                     cache_key,
                     [
@@ -78,8 +79,9 @@ class DoctorQuery:
 
     @strawberry.field
     def get_doctor_by_id(self, doctor_id: UUID) -> Optional[DoctorType]:
-        cache_key = f"doctors:v{get_version('doctors')}:id:{doctor_id}"
-        cached = get_cache(cache_key)
+        ver = get_version("doctors")
+        cache_key = f"doctors:v{ver}:id:{doctor_id}" if ver is not None else None
+        cached = get_cache(cache_key) if cache_key else None
         if cached is not None:
             return DoctorType(
                 id=UUID(cached["id"]),
@@ -95,18 +97,19 @@ class DoctorQuery:
             db_doctor = db.query(DoctorModel).filter(DoctorModel.id == doctor_id, DoctorModel.is_deleted.is_(False)).first()
             if not db_doctor:
                 return None
-            set_cache(
-                cache_key,
-                {
-                    "id": str(db_doctor.id),
-                    "name": db_doctor.name,
-                    "specialty_key": db_doctor.specialty_key,
-                    "experience": db_doctor.experience,
-                    "fee": db_doctor.fee,
-                    "image_url": db_doctor.image_url,
-                    "about": db_doctor.about,
-                    "created_at": db_doctor.created_at.isoformat(),
-                },
-                ttl=86400,
-            )
+            if cache_key:
+                set_cache(
+                    cache_key,
+                    {
+                        "id": str(db_doctor.id),
+                        "name": db_doctor.name,
+                        "specialty_key": db_doctor.specialty_key,
+                        "experience": db_doctor.experience,
+                        "fee": db_doctor.fee,
+                        "image_url": db_doctor.image_url,
+                        "about": db_doctor.about,
+                        "created_at": db_doctor.created_at.isoformat(),
+                    },
+                    ttl=86400,
+                )
             return db_doctor

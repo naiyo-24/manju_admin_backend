@@ -24,8 +24,9 @@ class LabCatalogQuery:
         """
         Discovery Query: Fetches the catalog with optional type filtering and search.
         """
-        cache_key = f"lab_catalog:v{get_version('lab_catalog')}:list:{type_filter}:{skip}:{limit}"
-        if not search_term:
+        ver = get_version("lab_catalog")
+        cache_key = f"lab_catalog:v{ver}:list:{type_filter}:{skip}:{limit}" if ver is not None else None
+        if not search_term and cache_key:
             cached = get_cache(cache_key)
             if cached is not None:
                 return [
@@ -52,7 +53,7 @@ class LabCatalogQuery:
                 query = query.filter(LabCatalogModel.title.ilike(search_pattern))
                 
             db_items = query.offset(skip).limit(limit).all()
-            if not search_term:
+            if not search_term and cache_key:
                 set_cache(
                     cache_key,
                     [
@@ -72,8 +73,9 @@ class LabCatalogQuery:
 
     @strawberry.field
     def get_lab_item_by_id(self, item_id: UUID) -> Optional[LabCatalogType]:
-        cache_key = f"lab_catalog:v{get_version('lab_catalog')}:id:{item_id}"
-        cached = get_cache(cache_key)
+        ver = get_version("lab_catalog")
+        cache_key = f"lab_catalog:v{ver}:id:{item_id}" if ver is not None else None
+        cached = get_cache(cache_key) if cache_key else None
         if cached is not None:
             return LabCatalogType(
                 id=UUID(cached["id"]),
@@ -87,16 +89,17 @@ class LabCatalogQuery:
             db_item = db.query(LabCatalogModel).filter(LabCatalogModel.id == item_id).first()
             if not db_item:
                 return None
-            set_cache(
-                cache_key,
-                {
-                    "id": str(db_item.id),
-                    "type": db_item.type,
-                    "title": db_item.title,
-                    "price": db_item.price,
-                    "turnaround_time": db_item.turnaround_time,
-                    "includes": db_item.includes,
-                },
-                ttl=86400,
-            )
+            if cache_key:
+                set_cache(
+                    cache_key,
+                    {
+                        "id": str(db_item.id),
+                        "type": db_item.type,
+                        "title": db_item.title,
+                        "price": db_item.price,
+                        "turnaround_time": db_item.turnaround_time,
+                        "includes": db_item.includes,
+                    },
+                    ttl=86400,
+                )
             return db_item
