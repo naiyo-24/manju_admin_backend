@@ -13,6 +13,7 @@ from crud import medicine_order as crud_medicine_order
 from dependencies import get_admin_user, get_current_user
 from models.database import get_db
 from models.enums import MedicineOrderStatus
+from models.notification import Notification
 from models.user import User
 from routes.ws_medicine_orders import medicine_order_ws_manager
 from schemas.medicine_order import MedicineOrderResponse, MedicineOrderUpdate
@@ -90,6 +91,17 @@ async def create_user_medicine_order(
             "order": MedicineOrderResponse.model_validate(order).model_dump(mode="json", by_alias=True),
         }
     )
+    db.add(
+        Notification(
+            user_id=order.user_id,
+            tenant_id=order.tenant_id,
+            title="New Medicine Order",
+            message=f"New medicine order from {order.patient_name or order.phone}.",
+            type="NEW_MEDICINE_ORDER",
+            reference_id=str(order.id),
+        )
+    )
+    db.commit()
     return order
 
 
@@ -264,6 +276,17 @@ async def admin_create_medicine_order(
             "order": MedicineOrderResponse.model_validate(order).model_dump(mode="json", by_alias=True),
         }
     )
+    db.add(
+        Notification(
+            user_id=order.user_id,
+            tenant_id=order.tenant_id,
+            title="New Medicine Order",
+            message=f"New medicine order from {order.patient_name or order.phone}.",
+            type="NEW_MEDICINE_ORDER",
+            reference_id=str(order.id),
+        )
+    )
+    db.commit()
     return order
 
 
