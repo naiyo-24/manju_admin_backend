@@ -33,11 +33,9 @@ class LabCatalogQuery:
                         id=UUID(item["id"]),
                         type=item["type"],
                         title=item["title"],
-                        description=item.get("description"),
                         price=item["price"],
-                        preparation_notes=item.get("preparation_notes"),
-                        is_home_collection_available=item["is_home_collection_available"],
-                        created_at=datetime.fromisoformat(item["created_at"]),
+                        turnaround_time=item.get("turnaround_time"),
+                        includes=item.get("includes"),
                     )
                     for item in cached
                 ]
@@ -62,11 +60,9 @@ class LabCatalogQuery:
                             "id": str(item.id),
                             "type": item.type,
                             "title": item.title,
-                            "description": item.description,
                             "price": item.price,
-                            "preparation_notes": item.preparation_notes,
-                            "is_home_collection_available": item.is_home_collection_available,
-                            "created_at": item.created_at.isoformat(),
+                            "turnaround_time": item.turnaround_time,
+                            "includes": item.includes,
                         }
                         for item in db_items
                     ],
@@ -83,11 +79,9 @@ class LabCatalogQuery:
                 id=UUID(cached["id"]),
                 type=cached["type"],
                 title=cached["title"],
-                description=cached.get("description"),
                 price=cached["price"],
-                preparation_notes=cached.get("preparation_notes"),
-                is_home_collection_available=cached["is_home_collection_available"],
-                created_at=datetime.fromisoformat(cached["created_at"]),
+                turnaround_time=cached.get("turnaround_time"),
+                includes=cached.get("includes"),
             )
         with SessionLocal() as db:
             db_item = db.query(LabCatalogModel).filter(LabCatalogModel.id == item_id).first()
@@ -99,11 +93,9 @@ class LabCatalogQuery:
                     "id": str(db_item.id),
                     "type": db_item.type,
                     "title": db_item.title,
-                    "description": db_item.description,
                     "price": db_item.price,
-                    "preparation_notes": db_item.preparation_notes,
-                    "is_home_collection_available": db_item.is_home_collection_available,
-                    "created_at": db_item.created_at.isoformat(),
+                    "turnaround_time": db_item.turnaround_time,
+                    "includes": db_item.includes,
                 },
                 ttl=300,
             )
