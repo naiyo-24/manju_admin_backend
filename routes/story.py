@@ -6,6 +6,7 @@ import aiofiles
 
 from schemas.story import StoryCreate, StoryUpdate, Story as StorySchema
 from crud import story as crud_story
+from utils.cache import bump_version
 from models.database import get_db
 
 from dependencies import get_admin_user
@@ -63,7 +64,9 @@ async def upload_story(
         view_count=0
     )
     
-    return crud_story.create_story(db=db, story=story_data)
+    created = crud_story.create_story(db=db, story=story_data)
+    bump_version("stories")
+    return created
 
 @router.get("/stories", response_model=list[StorySchema])
 def get_stories(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
@@ -102,5 +105,6 @@ def delete_story(
         raise HTTPException(status_code=404, detail="Story not found")
     
     crud_story.delete_story(db=db, db_story=db_story)
+    bump_version("stories")
     # Note: In a true production app, you might also want to delete the local file using os.remove()
     return None

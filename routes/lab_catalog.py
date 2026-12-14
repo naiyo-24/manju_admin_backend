@@ -7,6 +7,7 @@ import io
 
 from schemas.lab_catalog import LabCatalogCreate, LabCatalogUpdate, LabCatalog as LabCatalogSchema
 from crud import lab_catalog as crud_lab_catalog
+from utils.cache import bump_version
 from models.lab_catalog import LabCatalog as LabCatalogModel
 from models.database import get_db
 from dependencies import get_admin_user, verify_tenant_access
@@ -68,6 +69,9 @@ async def upload_lab_catalog_csv(
                 db.commit()
                 
         db.commit() # Final commit for remaining items
+        bump_version("lab_catalog")
+        bump_version("outdoor")
+        bump_version("indoor")
         return {"message": f"Successfully uploaded {items_added} lab tests to the catalog."}
         
     except Exception as e:
@@ -85,7 +89,11 @@ def create_lab_item(
     """
     Admin Action: Add a new individual lab test or a full checkup package to the catalog.
     """
-    return crud_lab_catalog.create_lab_item(db=db, item=item, context_tenant_id=admin_user.tenant_id)
+    created = crud_lab_catalog.create_lab_item(db=db, item=item, context_tenant_id=admin_user.tenant_id)
+    bump_version("lab_catalog")
+    bump_version("outdoor")
+    bump_version("indoor")
+    return created
 
 @router.get("/", response_model=list[LabCatalogSchema])
 def get_lab_catalog(
@@ -124,7 +132,11 @@ def update_lab_item(
             detail="Lab item not found"
         )
     
-    return crud_lab_catalog.update_lab_item(db=db, db_item=db_item, item_update=item_update)
+    updated = crud_lab_catalog.update_lab_item(db=db, db_item=db_item, item_update=item_update)
+    bump_version("lab_catalog")
+    bump_version("outdoor")
+    bump_version("indoor")
+    return updated
 
 @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_lab_item(
@@ -143,4 +155,7 @@ def delete_lab_item(
         )
     
     crud_lab_catalog.delete_lab_item(db=db, db_item=db_item)
+    bump_version("lab_catalog")
+    bump_version("outdoor")
+    bump_version("indoor")
     return None

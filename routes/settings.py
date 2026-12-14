@@ -7,6 +7,7 @@ from models.database import get_db
 from dependencies import get_admin_user
 from models.user import User
 from models.clinic_settings import ClinicSettings
+from utils.cache import delete_cache
 
 router = APIRouter(
     prefix="/api/admin/settings",
@@ -57,5 +58,6 @@ def update_clinic_settings(
             
     db.commit()
     db.refresh(db_settings)
+    delete_cache("settings:clinic")
     
     return db_settings

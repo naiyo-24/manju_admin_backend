@@ -15,7 +15,7 @@ from dependencies import (
 from models.database import get_db
 from models.outdoor import OutdoorCategory, OutdoorDoctor, OutdoorLabTest
 from models.user import User
-from utils.cache import get_cache, set_cache, get_version
+from utils.cache import get_cache, set_cache, get_version, bump_version
 from schemas.outdoor import (
     OutdoorCategoryCreate,
     OutdoorCategoryResponse,
@@ -165,6 +165,7 @@ def create_outdoor_doctor(
     doc = OutdoorDoctor(**data, tenant_id=admin_user.tenant_id)
     db.add(doc)
     db.commit()
+    bump_version("outdoor")
     db.refresh(doc)
     return doc
 
@@ -191,6 +192,7 @@ def update_outdoor_doctor(
     for k, v in updates.items():
         setattr(doc, k, v)
     db.commit()
+    bump_version("outdoor")
     db.refresh(doc)
     return doc
 
@@ -207,6 +209,7 @@ def delete_outdoor_doctor(
     verify_tenant_access(doc, admin_user)
     db.delete(doc)
     db.commit()
+    bump_version("outdoor")
     return {"status": "success", "message": "Outdoor doctor deleted"}
 
 
@@ -232,6 +235,7 @@ async def upload_outdoor_doctor_image(
     else:
         doc.image_url = url
     db.commit()
+    bump_version("outdoor")
     return {"url": url}
 
 
@@ -253,6 +257,7 @@ def create_outdoor_lab_test(
     test = OutdoorLabTest(**payload.model_dump(), tenant_id=admin_user.tenant_id)
     db.add(test)
     db.commit()
+    bump_version("outdoor")
     db.refresh(test)
     return test
 
@@ -271,6 +276,7 @@ def update_outdoor_lab_test(
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(test, k, v)
     db.commit()
+    bump_version("outdoor")
     db.refresh(test)
     return test
 
@@ -305,6 +311,7 @@ def save_screen_media(record, prefix: str, record_id: UUID, file: UploadFile, db
     else:
         record.image_url = url
     db.commit()
+    bump_version("outdoor")
     return {
         "url": url,
         "mediaType": media_type,
@@ -325,6 +332,7 @@ def delete_outdoor_lab_test(
     verify_tenant_access(test, admin_user)
     db.delete(test)
     db.commit()
+    bump_version("outdoor")
     return {"status": "success", "message": "Outdoor lab test deleted"}
 
 
@@ -360,6 +368,7 @@ def create_outdoor_category(
     cat = OutdoorCategory(**payload.model_dump(), tenant_id=admin_user.tenant_id)
     db.add(cat)
     db.commit()
+    bump_version("outdoor")
     db.refresh(cat)
     return cat
 
@@ -378,6 +387,7 @@ def update_outdoor_category(
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(cat, k, v)
     db.commit()
+    bump_version("outdoor")
     db.refresh(cat)
     return cat
 
@@ -394,6 +404,7 @@ def delete_outdoor_category(
     verify_tenant_access(cat, admin_user)
     db.delete(cat)
     db.commit()
+    bump_version("outdoor")
     return {"status": "success", "message": "Outdoor category deleted"}
 
 

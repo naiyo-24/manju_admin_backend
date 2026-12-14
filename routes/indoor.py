@@ -16,7 +16,7 @@ from models.database import get_db
 from models.indoor import IndoorCategory, IndoorDoctor, IndoorLabTest
 from models.user import User
 from routes.outdoor import list_screen_items, save_screen_media, validate_category_access
-from utils.cache import get_cache, set_cache, get_version
+from utils.cache import get_cache, set_cache, get_version, bump_version
 from schemas.indoor import (
     IndoorCategoryCreate,
     IndoorCategoryResponse,
@@ -133,6 +133,7 @@ def create_indoor_doctor(
     doc = IndoorDoctor(**data, tenant_id=admin_user.tenant_id)
     db.add(doc)
     db.commit()
+    bump_version("indoor")
     db.refresh(doc)
     return doc
 
@@ -159,6 +160,7 @@ def update_indoor_doctor(
     for k, v in updates.items():
         setattr(doc, k, v)
     db.commit()
+    bump_version("indoor")
     db.refresh(doc)
     return doc
 
@@ -175,6 +177,7 @@ def delete_indoor_doctor(
     verify_tenant_access(doc, admin_user)
     db.delete(doc)
     db.commit()
+    bump_version("indoor")
     return {"status": "success", "message": "Indoor doctor deleted"}
 
 
@@ -201,6 +204,7 @@ async def upload_indoor_doctor_image(
     else:
         doc.image_url = url
     db.commit()
+    bump_version("indoor")
     return {"url": url}
 
 
@@ -222,6 +226,7 @@ def create_indoor_lab_test(
     test = IndoorLabTest(**payload.model_dump(), tenant_id=admin_user.tenant_id)
     db.add(test)
     db.commit()
+    bump_version("indoor")
     db.refresh(test)
     return test
 
@@ -240,6 +245,7 @@ def update_indoor_lab_test(
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(test, k, v)
     db.commit()
+    bump_version("indoor")
     db.refresh(test)
     return test
 
@@ -256,6 +262,7 @@ def delete_indoor_lab_test(
     verify_tenant_access(test, admin_user)
     db.delete(test)
     db.commit()
+    bump_version("indoor")
     return {"status": "success", "message": "Indoor lab test deleted"}
 
 
@@ -291,6 +298,7 @@ def create_indoor_category(
     cat = IndoorCategory(**payload.model_dump(), tenant_id=admin_user.tenant_id)
     db.add(cat)
     db.commit()
+    bump_version("indoor")
     db.refresh(cat)
     return cat
 
@@ -309,6 +317,7 @@ def update_indoor_category(
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(cat, k, v)
     db.commit()
+    bump_version("indoor")
     db.refresh(cat)
     return cat
 
@@ -325,6 +334,7 @@ def delete_indoor_category(
     verify_tenant_access(cat, admin_user)
     db.delete(cat)
     db.commit()
+    bump_version("indoor")
     return {"status": "success", "message": "Indoor category deleted"}
 
 

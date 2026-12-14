@@ -8,6 +8,7 @@ from models.database import get_db
 from dependencies import get_admin_user
 from models.user import User
 from models.banner import Banner
+from utils.cache import delete_cache
 
 router = APIRouter(
     prefix="/api/admin/banners",
@@ -49,6 +50,7 @@ async def upload_banner(
     db.add(new_banner)
     db.commit()
     db.refresh(new_banner)
+    delete_cache("banners:active")
     
     return {"message": "Banner uploaded successfully", "banner_id": new_banner.id, "image_url": public_url}
 
@@ -67,4 +69,5 @@ def delete_banner(
         
     db.delete(db_banner)
     db.commit()
+    delete_cache("banners:active")
     return None
