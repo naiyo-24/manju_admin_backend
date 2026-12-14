@@ -20,6 +20,8 @@ from models.enums import BookingStatus
 from typing import Optional
 from dependencies import get_current_user, get_admin_user, get_optional_current_user, verify_tenant_access, verify_user_or_admin_access
 from models.user import User
+from models.notification import Notification
+from routes.ws_medicine_orders import medicine_order_ws_manager
 
 router = APIRouter(
     prefix="/api",
@@ -45,8 +47,7 @@ def get_user_lab_bookings(
     return crud_lab_booking.get_lab_bookings_by_user(db=db, user_id=current_user.id)
 
 @router.post("/lab-bookings", response_model=LabBookingSchema, status_code=status.HTTP_201_CREATED)
-
-def create_lab_booking(
+async def create_lab_booking(
     booking: LabBookingCreate, 
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user) # 🛡️ Must be logged in!
@@ -84,6 +85,30 @@ def create_lab_booking(
     db.add(new_booking)
     db.commit()
     db.refresh(new_booking)
+
+    patient_name = (
+        (new_booking.form_details or {}).get("patient_name")
+        if isinstance(new_booking.form_details, dict)
+        else None
+    ) or current_user.name or current_user.phone or "Patient"
+    db.add(
+        Notification(
+            user_id=new_booking.user_id,
+            tenant_id=new_booking.tenant_id,
+            title="New Lab Booking",
+            message=f"New lab booking from {patient_name}.",
+            type="NEW_LAB_BOOKING",
+            reference_id=str(new_booking.id),
+        )
+    )
+    db.commit()
+    await medicine_order_ws_manager.broadcast(
+        {
+            "type": "NEW_LAB_BOOKING",
+            "booking_id": str(new_booking.id),
+            "patient_name": patient_name,
+        }
+    )
     return new_booking
 
 

@@ -22,6 +22,8 @@ from crud import doctor as crud_doctor
 from models.appointment import Appointment as AppointmentModel
 from models.database import get_db
 from models.enums import BookingStatus
+from models.notification import Notification
+from routes.ws_medicine_orders import medicine_order_ws_manager
 
 from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
 from models.user import User
@@ -32,7 +34,7 @@ router = APIRouter(
 )
 
 @router.post("/appointments", response_model=AppointmentSchema, status_code=status.HTTP_201_CREATED)
-def create_appointment(
+async def create_appointment(
     appointment: AppointmentCreate, 
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -49,9 +51,33 @@ def create_appointment(
         )
         appointment.doctor_id = preferred_doc.id
 
-    return crud_appointment.create_appointment(
+    appt = crud_appointment.create_appointment(
         db=db, appointment=appointment, context_tenant_id=current_user.tenant_id
     )
+    patient_name = (
+        (appt.form_details or {}).get("patient_name")
+        if isinstance(appt.form_details, dict)
+        else None
+    ) or current_user.name or current_user.phone or "Patient"
+    db.add(
+        Notification(
+            user_id=appt.user_id,
+            tenant_id=appt.tenant_id,
+            title="New Appointment",
+            message=f"New appointment booked by {patient_name}.",
+            type="NEW_APPOINTMENT",
+            reference_id=str(appt.id),
+        )
+    )
+    db.commit()
+    await medicine_order_ws_manager.broadcast(
+        {
+            "type": "NEW_APPOINTMENT",
+            "appointment_id": str(appt.id),
+            "patient_name": patient_name,
+        }
+    )
+    return appt
 
 @router.patch("/appointments/{appointment_id}/cancel", response_model=AppointmentSchema)
 def cancel_appointment(
