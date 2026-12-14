@@ -16,7 +16,7 @@ from models.database import get_db
 from models.indoor import IndoorCategory, IndoorDoctor, IndoorLabTest
 from models.user import User
 from routes.outdoor import list_screen_items, save_screen_media, validate_category_access
-from utils.cache import get_cache, set_cache
+from utils.cache import get_cache, set_cache, get_version
 from schemas.indoor import (
     IndoorCategoryCreate,
     IndoorCategoryResponse,
@@ -43,7 +43,7 @@ def get_indoor_doctors(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    cache_key = f"indoor:doctors:{tenant_id}:{current_user.tenant_id if current_user else None}:{category_id}"
+    cache_key = f"indoor:v{get_version('indoor')}:doctors:{tenant_id}:{current_user.tenant_id if current_user else None}:{category_id}"
     cached = get_cache(cache_key)
     if cached is not None:
         return cached
@@ -63,7 +63,7 @@ def get_indoor_lab_tests(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    cache_key = f"indoor:lab_tests:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cache_key = f"indoor:v{get_version('indoor')}:lab_tests:{tenant_id}:{current_user.tenant_id if current_user else None}"
     cached = get_cache(cache_key)
     if cached is not None:
         return cached
@@ -82,7 +82,7 @@ def get_indoor_categories(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    cache_key = f"indoor:categories:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cache_key = f"indoor:v{get_version('indoor')}:categories:{tenant_id}:{current_user.tenant_id if current_user else None}"
     cached = get_cache(cache_key)
     if cached is not None:
         return cached

@@ -11,7 +11,7 @@ from models.database import get_db
 
 from dependencies import get_admin_user, verify_tenant_access
 from models.user import User
-from utils.cache import delete_cache_pattern
+from utils.cache import bump_version
 
 # Note: In a real app, you would add a dependency here to check for Admin Role
 router = APIRouter(
@@ -29,7 +29,7 @@ def create_doctor(
     Admin only: Create a new doctor profile.
     """
     created = crud_doctor.create_doctor(db=db, doctor=doctor, context_tenant_id=admin_user.tenant_id)
-    delete_cache_pattern("doctors:*")
+    bump_version("doctors")
     return created
 
 @router.get("/", response_model=list[DoctorSchema])
@@ -87,7 +87,7 @@ async def upload_doctor_image(
     # Update the doctor record with the new image URL
     doctor_update = DoctorUpdate(image_url=public_url)
     updated = crud_doctor.update_doctor(db=db, db_doctor=db_doctor, doctor_update=doctor_update)
-    delete_cache_pattern("doctors:*")
+    bump_version("doctors")
     return updated
 
 @router.patch("/{doctor_id}", response_model=DoctorSchema)
@@ -109,7 +109,7 @@ def update_doctor(
     verify_tenant_access(db_doctor, admin_user)
     
     updated = crud_doctor.update_doctor(db=db, db_doctor=db_doctor, doctor_update=doctor_update)
-    delete_cache_pattern("doctors:*")
+    bump_version("doctors")
     return updated
 
 @router.delete("/{doctor_id}", status_code=status.HTTP_204_NO_CONTENT)

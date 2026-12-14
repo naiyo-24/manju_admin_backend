@@ -6,7 +6,7 @@ from datetime import datetime
 from graphql_api.types.story import StoryType 
 from models.story import Story as StoryModel
 from models.database import SessionLocal
-from utils.cache import get_cache, set_cache
+from utils.cache import get_cache, set_cache, get_version
 
 @strawberry.type
 class StoryQuery:
@@ -18,7 +18,7 @@ class StoryQuery:
         The mobile app uses this on the home screen to show active testimonials.
         Orders them by newest first.
         """
-        cache_key = f"stories:list:{skip}:{limit}"
+        cache_key = f"stories:v{get_version('stories')}:list:{skip}:{limit}"
         cached = get_cache(cache_key)
         if cached is not None:
             return [
@@ -62,7 +62,7 @@ class StoryQuery:
         """
         Detail Query: Fetches a specific story if opened directly via a link.
         """
-        cache_key = f"stories:id:{story_id}"
+        cache_key = f"stories:v{get_version('stories')}:id:{story_id}"
         cached = get_cache(cache_key)
         if cached is not None:
             return StoryType(

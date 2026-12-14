@@ -69,3 +69,30 @@ def delete_cache_pattern(pattern: str) -> None:
             client.delete(*keys)
     except Exception:
         pass
+
+
+def get_version(namespace: str) -> str:
+    """Return the current integer version for a cache namespace, defaulting to '1'."""
+    client = get_redis_client()
+    if not client:
+        return "1"
+    try:
+        key = f"{namespace}:version"
+        val = client.get(key)
+        if val is None:
+            client.setnx(key, "1")
+            return "1"
+        return str(val)
+    except Exception:
+        return "1"
+
+
+def bump_version(namespace: str) -> None:
+    """Atomically increment the version counter for a cache namespace (O(1) invalidation)."""
+    client = get_redis_client()
+    if not client:
+        return
+    try:
+        client.incr(f"{namespace}:version")
+    except Exception:
+        pass

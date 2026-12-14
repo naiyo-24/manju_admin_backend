@@ -15,7 +15,7 @@ from dependencies import (
 from models.database import get_db
 from models.outdoor import OutdoorCategory, OutdoorDoctor, OutdoorLabTest
 from models.user import User
-from utils.cache import get_cache, set_cache
+from utils.cache import get_cache, set_cache, get_version
 from schemas.outdoor import (
     OutdoorCategoryCreate,
     OutdoorCategoryResponse,
@@ -74,7 +74,7 @@ def get_outdoor_doctors(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    cache_key = f"outdoor:doctors:{tenant_id}:{current_user.tenant_id if current_user else None}:{category_id}"
+    cache_key = f"outdoor:v{get_version('outdoor')}:doctors:{tenant_id}:{current_user.tenant_id if current_user else None}:{category_id}"
     cached = get_cache(cache_key)
     if cached is not None:
         return cached
@@ -94,7 +94,7 @@ def get_outdoor_lab_tests(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    cache_key = f"outdoor:lab_tests:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cache_key = f"outdoor:v{get_version('outdoor')}:lab_tests:{tenant_id}:{current_user.tenant_id if current_user else None}"
     cached = get_cache(cache_key)
     if cached is not None:
         return cached
@@ -113,7 +113,7 @@ def get_outdoor_categories(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user),
 ):
-    cache_key = f"outdoor:categories:{tenant_id}:{current_user.tenant_id if current_user else None}"
+    cache_key = f"outdoor:v{get_version('outdoor')}:categories:{tenant_id}:{current_user.tenant_id if current_user else None}"
     cached = get_cache(cache_key)
     if cached is not None:
         return cached

@@ -7,7 +7,7 @@ from graphql_api.types.doctor import DoctorType
 from models.doctor import Doctor as DoctorModel
 from models.database import SessionLocal
 from crud import doctor as crud_doctor
-from utils.cache import get_cache, set_cache
+from utils.cache import get_cache, set_cache, get_version
 
 @strawberry.type
 class DoctorQuery:
@@ -27,7 +27,7 @@ class DoctorQuery:
         """
         is_admin = info.context.get("role") == "ADMIN"
         tenant_id = info.context.get("tenant_id") if is_admin else None
-        cache_key = f"doctors:list:{tenant_id}:{is_admin}:{specialty_key}:{skip}:{limit}"
+        cache_key = f"doctors:v{get_version('doctors')}:list:{tenant_id}:{is_admin}:{specialty_key}:{skip}:{limit}"
         if not search_term:
             cached = get_cache(cache_key)
             if cached is not None:
@@ -78,7 +78,7 @@ class DoctorQuery:
 
     @strawberry.field
     def get_doctor_by_id(self, doctor_id: UUID) -> Optional[DoctorType]:
-        cache_key = f"doctors:id:{doctor_id}"
+        cache_key = f"doctors:v{get_version('doctors')}:id:{doctor_id}"
         cached = get_cache(cache_key)
         if cached is not None:
             return DoctorType(

@@ -7,7 +7,7 @@ from datetime import datetime
 from graphql_api.types.lab_catalog import LabCatalogType 
 from models.lab_catalog import LabCatalog as LabCatalogModel
 from models.database import SessionLocal
-from utils.cache import get_cache, set_cache
+from utils.cache import get_cache, set_cache, get_version
 
 @strawberry.type
 class LabCatalogQuery:
@@ -24,7 +24,7 @@ class LabCatalogQuery:
         """
         Discovery Query: Fetches the catalog with optional type filtering and search.
         """
-        cache_key = f"lab_catalog:list:{type_filter}:{skip}:{limit}"
+        cache_key = f"lab_catalog:v{get_version('lab_catalog')}:list:{type_filter}:{skip}:{limit}"
         if not search_term:
             cached = get_cache(cache_key)
             if cached is not None:
@@ -76,7 +76,7 @@ class LabCatalogQuery:
 
     @strawberry.field
     def get_lab_item_by_id(self, item_id: UUID) -> Optional[LabCatalogType]:
-        cache_key = f"lab_catalog:id:{item_id}"
+        cache_key = f"lab_catalog:v{get_version('lab_catalog')}:id:{item_id}"
         cached = get_cache(cache_key)
         if cached is not None:
             return LabCatalogType(
