@@ -83,25 +83,26 @@ async def create_user_medicine_order(
         delivery_address=delivery_address,
         notes=notes,
     )
+    notif = Notification(
+        user_id=order.user_id,
+        tenant_id=order.tenant_id,
+        title="New Medicine Order",
+        message=f"New medicine order from {order.patient_name or order.phone}.",
+        type="NEW_MEDICINE_ORDER",
+        reference_id=str(order.id),
+    )
+    db.add(notif)
+    db.commit()
+    db.refresh(notif)
     await medicine_order_ws_manager.broadcast(
         {
             "type": "NEW_MEDICINE_ORDER",
+            "notification_id": str(notif.id),
             "order_id": str(order.id),
             "patient_name": order.patient_name,
             "order": MedicineOrderResponse.model_validate(order).model_dump(mode="json", by_alias=True),
         }
     )
-    db.add(
-        Notification(
-            user_id=order.user_id,
-            tenant_id=order.tenant_id,
-            title="New Medicine Order",
-            message=f"New medicine order from {order.patient_name or order.phone}.",
-            type="NEW_MEDICINE_ORDER",
-            reference_id=str(order.id),
-        )
-    )
-    db.commit()
     return order
 
 
@@ -268,25 +269,26 @@ async def admin_create_medicine_order(
         total_amount=total_amount,
         status=parsed_status,
     )
+    notif = Notification(
+        user_id=order.user_id,
+        tenant_id=order.tenant_id,
+        title="New Medicine Order",
+        message=f"New medicine order from {order.patient_name or order.phone}.",
+        type="NEW_MEDICINE_ORDER",
+        reference_id=str(order.id),
+    )
+    db.add(notif)
+    db.commit()
+    db.refresh(notif)
     await medicine_order_ws_manager.broadcast(
         {
             "type": "NEW_MEDICINE_ORDER",
+            "notification_id": str(notif.id),
             "order_id": str(order.id),
             "patient_name": order.patient_name,
             "order": MedicineOrderResponse.model_validate(order).model_dump(mode="json", by_alias=True),
         }
     )
-    db.add(
-        Notification(
-            user_id=order.user_id,
-            tenant_id=order.tenant_id,
-            title="New Medicine Order",
-            message=f"New medicine order from {order.patient_name or order.phone}.",
-            type="NEW_MEDICINE_ORDER",
-            reference_id=str(order.id),
-        )
-    )
-    db.commit()
     return order
 
 

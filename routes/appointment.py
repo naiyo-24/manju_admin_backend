@@ -59,22 +59,24 @@ async def create_appointment(
         if isinstance(appt.form_details, dict)
         else None
     ) or current_user.name or current_user.phone or "Patient"
-    db.add(
-        Notification(
-            user_id=appt.user_id,
-            tenant_id=appt.tenant_id,
-            title="New Appointment",
-            message=f"New appointment booked by {patient_name}.",
-            type="NEW_APPOINTMENT",
-            reference_id=str(appt.id),
-        )
+    notif = Notification(
+        user_id=appt.user_id,
+        tenant_id=appt.tenant_id,
+        title="New Appointment",
+        message=f"New appointment booked by {patient_name}.",
+        type="NEW_APPOINTMENT",
+        reference_id=str(appt.id),
     )
+    db.add(notif)
     db.commit()
+    db.refresh(notif)
     await medicine_order_ws_manager.broadcast(
         {
             "type": "NEW_APPOINTMENT",
+            "notification_id": str(notif.id),
             "appointment_id": str(appt.id),
             "patient_name": patient_name,
+            "appointment": AppointmentSchema.model_validate(appt).model_dump(mode="json"),
         }
     )
     return appt

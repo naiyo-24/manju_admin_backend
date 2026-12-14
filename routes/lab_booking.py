@@ -91,22 +91,24 @@ async def create_lab_booking(
         if isinstance(new_booking.form_details, dict)
         else None
     ) or current_user.name or current_user.phone or "Patient"
-    db.add(
-        Notification(
-            user_id=new_booking.user_id,
-            tenant_id=new_booking.tenant_id,
-            title="New Lab Booking",
-            message=f"New lab booking from {patient_name}.",
-            type="NEW_LAB_BOOKING",
-            reference_id=str(new_booking.id),
-        )
+    notif = Notification(
+        user_id=new_booking.user_id,
+        tenant_id=new_booking.tenant_id,
+        title="New Lab Booking",
+        message=f"New lab booking from {patient_name}.",
+        type="NEW_LAB_BOOKING",
+        reference_id=str(new_booking.id),
     )
+    db.add(notif)
     db.commit()
+    db.refresh(notif)
     await medicine_order_ws_manager.broadcast(
         {
             "type": "NEW_LAB_BOOKING",
+            "notification_id": str(notif.id),
             "booking_id": str(new_booking.id),
             "patient_name": patient_name,
+            "booking": LabBookingSchema.model_validate(new_booking).model_dump(mode="json"),
         }
     )
     return new_booking
