@@ -12,6 +12,7 @@ class Banner(Base):
     __tablename__ = "banners"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    title = Column(String, nullable=True)
     image_url = Column(String, nullable=False)
     
     # Optional: If you want clicking the banner to open a specific link or screen
