@@ -1,5 +1,5 @@
-from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
 
@@ -11,6 +11,8 @@ class DoctorBase(BaseModel):
     fee: float
     image_url: Optional[str] = None
     about: Optional[str] = None
+    qualification: Optional[str] = None
+    hospitals: Optional[List[str]] = None
 
 class DoctorCreate(DoctorBase):
     pass
@@ -22,6 +24,8 @@ class DoctorUpdate(BaseModel):
     fee: Optional[float] = None
     image_url: Optional[str] = None
     about: Optional[str] = None
+    qualification: Optional[str] = None
+    hospitals: Optional[List[str]] = None
 
 class Doctor(DoctorBase):
     id: UUID

@@ -41,6 +41,8 @@ class DoctorQuery:
                         fee=d["fee"],
                         image_url=d.get("image_url"),
                         about=d.get("about"),
+                        qualification=d.get("qualification"),
+                        hospitals=d.get("hospitals") or [],
                         created_at=datetime.fromisoformat(d["created_at"]),
                     )
                     for d in cached
@@ -69,6 +71,8 @@ class DoctorQuery:
                             "fee": d.fee,
                             "image_url": d.image_url,
                             "about": d.about,
+                            "qualification": d.qualification,
+                            "hospitals": d.hospitals or [],
                             "created_at": d.created_at.isoformat(),
                         }
                         for d in doctors
@@ -91,6 +95,8 @@ class DoctorQuery:
                 fee=cached["fee"],
                 image_url=cached.get("image_url"),
                 about=cached.get("about"),
+                qualification=cached.get("qualification"),
+                hospitals=cached.get("hospitals") or [],
                 created_at=datetime.fromisoformat(cached["created_at"]),
             )
         with SessionLocal() as db:
@@ -108,6 +114,8 @@ class DoctorQuery:
                         "fee": db_doctor.fee,
                         "image_url": db_doctor.image_url,
                         "about": db_doctor.about,
+                        "qualification": db_doctor.qualification,
+                        "hospitals": db_doctor.hospitals or [],
                         "created_at": db_doctor.created_at.isoformat(),
                     },
                     ttl=86400,

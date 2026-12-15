@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import Column, String, Float, Text, DateTime, Boolean
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 from sqlalchemy import UUID
 
@@ -25,6 +26,8 @@ class Doctor(Base):
     # --------------------------------------
     
     about = Column(Text)
+    qualification = Column(String, nullable=True)
+    hospitals = Column(JSONB, default=list)
     is_deleted = Column(Boolean, default=False, nullable=False, server_default="false")
     created_at = Column(DateTime, default=datetime.utcnow)
 

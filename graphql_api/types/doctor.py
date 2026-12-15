@@ -1,5 +1,5 @@
 import strawberry
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
 
@@ -12,4 +12,6 @@ class DoctorType:
     fee: float
     image_url: Optional[str]
     about: Optional[str]
+    qualification: Optional[str] = None
+    hospitals: Optional[List[str]] = None
     created_at: datetime
