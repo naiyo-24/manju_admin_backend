@@ -70,6 +70,37 @@ def _ensure_search_indexes():
                 "ON medicine_orders (status, created_at DESC)"
             )
         )
+        # Lab test trigram indexes for fast ILIKE '%...%' search across 1,500+ rows
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_lab_catalog_title_trgm "
+                "ON lab_catalog USING gin (title gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_outdoor_lab_tests_name_trgm "
+                "ON outdoor_lab_tests USING gin (name gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_outdoor_lab_tests_name_en_trgm "
+                "ON outdoor_lab_tests USING gin (name_en gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_indoor_lab_tests_name_trgm "
+                "ON indoor_lab_tests USING gin (name gin_trgm_ops)"
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_indoor_lab_tests_name_en_trgm "
+                "ON indoor_lab_tests USING gin (name_en gin_trgm_ops)"
+            )
+        )
 
 
 _ensure_search_indexes()
@@ -132,7 +163,7 @@ from routes.auth import router as auth_router
 from routes.user import router as user_router
 from routes.doctor import router as doctor_router
 from routes.appointment import router as appointment_router
-from routes.lab_catalog import router as lab_catalog_router
+from routes.lab_catalog import router as lab_catalog_router, lab_test_search_router
 from routes.lab_booking import router as lab_booking_router
 from routes.testimonial import router as testimonial_router
 from routes.story import router as story_router
@@ -151,6 +182,7 @@ app.include_router(user_router)
 app.include_router(doctor_router)
 app.include_router(appointment_router)
 app.include_router(lab_catalog_router)
+app.include_router(lab_test_search_router)
 app.include_router(lab_booking_router)
 app.include_router(testimonial_router)
 app.include_router(story_router)

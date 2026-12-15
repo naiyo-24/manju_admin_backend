@@ -3,7 +3,8 @@ import shutil
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from dependencies import (
@@ -237,6 +238,50 @@ async def upload_outdoor_doctor_image(
     db.commit()
     bump_version("outdoor")
     return {"url": url}
+
+
+def search_screen_lab_tests(
+    db: Session,
+    model,
+    q: str,
+    limit: int,
+    offset: int,
+    admin_user: User,
+):
+    """
+    Shared tenant-isolated search helper for OutdoorLabTest and IndoorLabTest.
+    Filters by admin_user.tenant_id and case-insensitive ILIKE %q% across name/description fields.
+    """
+    query = apply_tenant_filter(db.query(model), model, admin_user.tenant_id)
+    search_term = q.strip()
+    if search_term:
+        pattern = f"%{search_term}%"
+        query = query.filter(
+            or_(
+                model.name.ilike(pattern),
+                model.name_en.ilike(pattern),
+                model.description.ilike(pattern),
+                model.description_en.ilike(pattern),
+            )
+        )
+    return (
+        query.order_by(model.sort_order.asc(), model.name_en.asc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+
+@router.get("/api/admin/outdoor/lab-tests/search", response_model=List[OutdoorLabTestResponse], response_model_by_alias=True)
+def admin_search_outdoor_lab_tests(
+    q: str = "",
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    """Admin Search: Tenant-scoped server-side search for Outdoor Screen lab tests."""
+    return search_screen_lab_tests(db, OutdoorLabTest, q, limit, offset, admin_user)
 
 
 @router.get("/api/admin/outdoor/lab-tests", response_model=List[OutdoorLabTestResponse], response_model_by_alias=True)
