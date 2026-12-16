@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
+from sqlalchemy import Text, cast, or_
 from sqlalchemy.orm import Session
 from uuid import UUID
-from typing import List
+from typing import List, Optional
 import csv
 import io
 
@@ -17,6 +18,45 @@ router = APIRouter(
     prefix="/api/admin/lab-catalog",
     tags=["Admin - Lab Catalog"]
 )
+
+# Separate router for /api/admin/lab-tests/search (global catalog search)
+lab_test_search_router = APIRouter(tags=["Admin - Lab Catalog"])
+
+
+@lab_test_search_router.get("/api/admin/lab-tests/search", response_model=List[LabCatalogSchema])
+def search_lab_catalog_tests(
+    q: str = "",
+    type: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    """
+    Admin Search: Server-side search over the shared Lab Catalog (global across admins).
+    Filters by ILIKE %q% on title and includes (cast JSONB to text), plus optional type filter.
+    """
+    query = db.query(LabCatalogModel)
+
+    search_term = q.strip()
+    if search_term:
+        pattern = f"%{search_term}%"
+        query = query.filter(
+            or_(
+                LabCatalogModel.title.ilike(pattern),
+                cast(LabCatalogModel.includes, Text).ilike(pattern),
+            )
+        )
+
+    if type:
+        query = query.filter(LabCatalogModel.type == type.strip().upper())
+
+    return (
+        query.order_by(LabCatalogModel.title.asc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
 
 @router.post("/upload-csv", status_code=status.HTTP_201_CREATED)
 async def upload_lab_catalog_csv(

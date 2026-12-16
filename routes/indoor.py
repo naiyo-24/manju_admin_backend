@@ -3,7 +3,7 @@ import shutil
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
 from dependencies import (
@@ -15,7 +15,7 @@ from dependencies import (
 from models.database import get_db
 from models.indoor import IndoorCategory, IndoorDoctor, IndoorLabTest
 from models.user import User
-from routes.outdoor import list_screen_items, save_screen_media, validate_category_access
+from routes.outdoor import list_screen_items, save_screen_media, search_screen_lab_tests, validate_category_access
 from utils.cache import get_cache, set_cache, get_version, bump_version
 from schemas.indoor import (
     IndoorCategoryCreate,
@@ -206,6 +206,18 @@ async def upload_indoor_doctor_image(
     db.commit()
     bump_version("indoor")
     return {"url": url}
+
+
+@router.get("/api/admin/indoor/lab-tests/search", response_model=List[IndoorLabTestResponse], response_model_by_alias=True)
+def admin_search_indoor_lab_tests(
+    q: str = "",
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    """Admin Search: Tenant-scoped server-side search for Indoor Screen lab tests."""
+    return search_screen_lab_tests(db, IndoorLabTest, q, limit, offset, admin_user)
 
 
 @router.get("/api/admin/indoor/lab-tests", response_model=List[IndoorLabTestResponse], response_model_by_alias=True)
