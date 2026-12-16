@@ -14,3 +14,4 @@ from .outdoor import OutdoorDoctor, OutdoorLabTest, OutdoorCategory
 from .notification import Notification
 from .indoor import IndoorDoctor, IndoorLabTest, IndoorCategory
 from .medicine_order import MedicineOrder
+from .doctor_department import DoctorDepartment

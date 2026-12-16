@@ -3,7 +3,7 @@ from typing import Optional, List
 from uuid import UUID
 
 from datetime import datetime
-from graphql_api.types.doctor import DoctorType 
+from graphql_api.types.doctor import DoctorDepartmentType, DoctorType 
 from models.doctor import Doctor as DoctorModel
 from models.database import SessionLocal
 from crud import doctor as crud_doctor
@@ -17,6 +17,9 @@ class DoctorQuery:
         self, 
         info: strawberry.Info,
         specialty_key: Optional[str] = None, 
+        department_id: Optional[UUID] = None,
+        location: Optional[str] = None,
+        in_chamber: Optional[bool] = None,
         search_term: Optional[str] = None,
         limit: Optional[int] = None, 
         skip: int = 0
@@ -28,7 +31,11 @@ class DoctorQuery:
         is_admin = info.context.get("role") == "ADMIN"
         tenant_id = info.context.get("tenant_id") if is_admin else None
         ver = get_version("doctors")
-        cache_key = f"doctors:v{ver}:list:{tenant_id}:{is_admin}:{specialty_key}:{skip}:{limit}" if ver is not None else None
+        cache_key = (
+            f"doctors:v{ver}:list:{tenant_id}:{is_admin}:{specialty_key}:{department_id}:{location}:{in_chamber}:{skip}:{limit}"
+            if ver is not None
+            else None
+        )
         if not search_term and cache_key:
             cached = get_cache(cache_key)
             if cached is not None:
@@ -43,6 +50,19 @@ class DoctorQuery:
                         about=d.get("about"),
                         qualification=d.get("qualification"),
                         hospitals=d.get("hospitals") or [],
+                        chamber_location=d.get("chamber_location"),
+                        is_in_chamber=bool(d.get("is_in_chamber", False)),
+                        department_id=UUID(d["department_id"]) if d.get("department_id") else None,
+                        department=(
+                            DoctorDepartmentType(
+                                id=UUID(d["department"]["id"]),
+                                name=d["department"]["name"],
+                                key=d["department"]["key"],
+                                icon_key=d["department"]["icon_key"],
+                            )
+                            if d.get("department")
+                            else None
+                        ),
                         created_at=datetime.fromisoformat(d["created_at"]),
                     )
                     for d in cached
@@ -57,6 +77,9 @@ class DoctorQuery:
                 scope_tenant=is_admin,
                 include_preferred=False,
                 specialty_key=specialty_key,
+                department_id=department_id,
+                location=location,
+                in_chamber=in_chamber,
                 search_term=search_term,
             )
             if not search_term and cache_key:
@@ -73,6 +96,19 @@ class DoctorQuery:
                             "about": d.about,
                             "qualification": d.qualification,
                             "hospitals": d.hospitals or [],
+                            "chamber_location": d.chamber_location,
+                            "is_in_chamber": bool(d.is_in_chamber),
+                            "department_id": str(d.department_id) if d.department_id else None,
+                            "department": (
+                                {
+                                    "id": str(d.department.id),
+                                    "name": d.department.name,
+                                    "key": d.department.key,
+                                    "icon_key": d.department.icon_key,
+                                }
+                                if d.department
+                                else None
+                            ),
                             "created_at": d.created_at.isoformat(),
                         }
                         for d in doctors

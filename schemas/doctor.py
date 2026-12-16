@@ -2,6 +2,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
+from schemas.doctor_department import DoctorDepartmentOut
 
 class DoctorBase(BaseModel):
     tenant_id: Optional[UUID] = None
@@ -13,6 +14,9 @@ class DoctorBase(BaseModel):
     about: Optional[str] = None
     qualification: Optional[str] = None
     hospitals: Optional[List[str]] = None
+    chamber_location: Optional[str] = None
+    is_in_chamber: bool = False
+    department_id: Optional[UUID] = None
 
 class DoctorCreate(DoctorBase):
     pass
@@ -26,9 +30,13 @@ class DoctorUpdate(BaseModel):
     about: Optional[str] = None
     qualification: Optional[str] = None
     hospitals: Optional[List[str]] = None
+    chamber_location: Optional[str] = None
+    is_in_chamber: Optional[bool] = None
+    department_id: Optional[UUID] = None
 
 class Doctor(DoctorBase):
     id: UUID
+    department: Optional[DoctorDepartmentOut] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

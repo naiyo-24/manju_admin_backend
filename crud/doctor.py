@@ -17,6 +17,9 @@ def get_doctors(
     scope_tenant: bool = False,
     include_preferred: bool = False,
     specialty_key: Optional[str] = None,
+    department_id: Optional[UUID] = None,
+    location: Optional[str] = None,
+    in_chamber: Optional[bool] = None,
     search_term: Optional[str] = None,
 ) -> List[Doctor]:
     query = db.query(Doctor).filter(Doctor.is_deleted.is_(False))
@@ -26,6 +29,12 @@ def get_doctors(
         query = query.filter(Doctor.tenant_id == tenant_id if tenant_id is not None else Doctor.tenant_id.is_(None))
     if specialty_key:
         query = query.filter(Doctor.specialty_key == specialty_key)
+    if department_id is not None:
+        query = query.filter(Doctor.department_id == department_id)
+    if location:
+        query = query.filter(Doctor.chamber_location.ilike(location.strip()))
+    if in_chamber is not None:
+        query = query.filter(Doctor.is_in_chamber.is_(in_chamber))
     if search_term:
         search_pattern = f"%{search_term}%"
         query = query.filter(
