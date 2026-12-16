@@ -11,7 +11,6 @@ from utils.cache import get_cache, set_cache
 class BannerType:
     id: UUID
     image_url: str
-    action_url: Optional[str]
     is_active: bool
     created_at: datetime
 
@@ -29,7 +28,6 @@ class BannerQuery:
                 BannerType(
                     id=UUID(b["id"]),
                     image_url=b["image_url"],
-                    action_url=b.get("action_url"),
                     is_active=b["is_active"],
                     created_at=datetime.fromisoformat(b["created_at"]),
                 )
@@ -44,7 +42,6 @@ class BannerQuery:
                     {
                         "id": str(b.id),
                         "image_url": b.image_url,
-                        "action_url": b.action_url,
                         "is_active": b.is_active,
                         "created_at": b.created_at.isoformat(),
                     }

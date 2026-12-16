@@ -105,6 +105,19 @@ def _ensure_search_indexes():
 
 _ensure_search_indexes()
 
+
+def _ensure_banner_columns():
+    """Ensure the banners table has all columns defined on the Banner model."""
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS title VARCHAR"))
+        conn.execute(text("ALTER TABLE banners DROP COLUMN IF EXISTS action_url"))
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE"))
+        conn.execute(text("ALTER TABLE banners ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT NOW()"))
+
+
+_ensure_banner_columns()
+
 app = FastAPI(title="Manju Admin Backend")
 
 app.add_middleware(
