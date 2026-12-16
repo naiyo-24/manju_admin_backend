@@ -25,7 +25,9 @@ from models.enums import BookingStatus
 from models.notification import Notification
 from routes.ws_medicine_orders import medicine_order_ws_manager
 
-from dependencies import get_current_user, get_admin_user, verify_tenant_access, verify_user_or_admin_access
+from dependencies import get_current_user, get_admin_user, verify_tenant_access
+from routes.ws_user import notify_user
+from dependencies import verify_user_or_admin_access
 from models.user import User
 
 router = APIRouter(
@@ -102,7 +104,12 @@ def cancel_appointment(
         raise HTTPException(status_code=403, detail="Not authorized to cancel this appointment")
         
     appointment_update = AppointmentUpdate(status="CANCELLED")
-    return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
+    updated_appointment = crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
+    notify_user(
+        str(updated_appointment.user_id),
+        {"type": "appointment_updated", "id": str(updated_appointment.id), "status": updated_appointment.status},
+    )
+    return updated_appointment
 
 @router.get(
     "/admin/appointments/search",
@@ -172,7 +179,12 @@ def update_appointment(
             detail="Appointment not found"
         )
     
-    return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
+    updated_appointment = crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
+    notify_user(
+        str(updated_appointment.user_id),
+        {"type": "appointment_updated", "id": str(updated_appointment.id), "status": updated_appointment.status},
+    )
+    return updated_appointment
 
 @router.post("/admin/appointments/{appointment_id}/upload-prescription", response_model=AppointmentSchema)
 async def upload_prescription(
@@ -214,7 +226,12 @@ async def upload_prescription(
         status="COMPLETED"
     )
     
-    return crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
+    updated_appointment = crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
+    notify_user(
+        str(updated_appointment.user_id),
+        {"type": "appointment_updated", "id": str(updated_appointment.id), "status": updated_appointment.status},
+    )
+    return updated_appointment
 
 @router.delete("/admin/appointments/{appointment_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_appointment(
@@ -229,7 +246,12 @@ def delete_appointment(
     if not db_appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
     
+    user_id = str(db_appointment.user_id)
     crud_appointment.delete_appointment(db=db, db_appointment=db_appointment)
+    notify_user(
+        user_id,
+        {"type": "appointment_updated", "id": str(appointment_id), "status": "DELETED"},
+    )
     return None
 
 @router.get("/appointments/{appointment_id}/download-prescription")

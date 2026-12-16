@@ -15,6 +15,7 @@ from models.lab_catalog import LabCatalog as LabCatalogModel
 from models.lab_booking import LabBooking as LabBookingModel
 from models.database import get_db
 from models.enums import BookingStatus
+from routes.ws_user import notify_user
 
 # 🛡️ IMPORT YOUR SECURITY DEPENDENCIES
 from typing import Optional
@@ -133,7 +134,12 @@ def cancel_lab_booking(
         raise HTTPException(status_code=403, detail="Not authorized to cancel this booking")
 
     booking_update = LabBookingUpdate(status="CANCELLED")
-    return crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
+    updated_booking = crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
+    notify_user(
+        str(updated_booking.user_id),
+        {"type": "lab_booking_updated", "id": str(updated_booking.id), "status": updated_booking.status},
+    )
+    return updated_booking
 
 
 @router.get("/lab-bookings/{booking_id}/receipt")
@@ -254,7 +260,11 @@ async def upload_lab_report(
     
     # Dispatch the notification instantly
     background_tasks.add_task(notify_patient_report_ready, booking_id, updated_booking.user_id)
-    
+    notify_user(
+        str(updated_booking.user_id),
+        {"type": "lab_booking_updated", "id": str(updated_booking.id), "status": updated_booking.status},
+    )
+
     return updated_booking
 
 @router.patch("/admin/lab-bookings/{booking_id}", response_model=LabBookingSchema)
@@ -271,7 +281,12 @@ def update_lab_booking_status(
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
     
-    return crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
+    updated_booking = crud_lab_booking.update_lab_booking(db=db, db_booking=db_booking, booking_update=booking_update)
+    notify_user(
+        str(updated_booking.user_id),
+        {"type": "lab_booking_updated", "id": str(updated_booking.id), "status": updated_booking.status},
+    )
+    return updated_booking
 
 
 @router.delete("/admin/lab-bookings/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -287,5 +302,10 @@ def delete_lab_booking(
     if not db_booking:
         raise HTTPException(status_code=404, detail="Lab booking not found")
 
+    user_id = str(db_booking.user_id)
     crud_lab_booking.delete_lab_booking(db=db, db_booking=db_booking)
+    notify_user(
+        user_id,
+        {"type": "lab_booking_updated", "id": str(booking_id), "status": "DELETED"},
+    )
     return None

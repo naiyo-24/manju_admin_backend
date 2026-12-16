@@ -175,6 +175,7 @@ from routes.indoor import router as indoor_router
 from routes.app_update import router as app_update_router
 from routes.medicine_order import router as medicine_order_router
 from routes.ws_medicine_orders import router as ws_medicine_orders_router
+from routes.ws_user import router as ws_user_router
 from routes.notification import router as notification_router
 
 app.include_router(auth_router)
@@ -194,6 +195,7 @@ app.include_router(indoor_router)
 app.include_router(app_update_router)
 app.include_router(medicine_order_router)
 app.include_router(ws_medicine_orders_router)
+app.include_router(ws_user_router)
 app.include_router(notification_router)
 
 @app.get("/")
