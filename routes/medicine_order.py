@@ -16,6 +16,7 @@ from models.enums import MedicineOrderStatus
 from models.notification import Notification
 from models.user import User
 from routes.ws_medicine_orders import medicine_order_ws_manager
+from routes.ws_user import notify_user
 from schemas.medicine_order import MedicineOrderResponse, MedicineOrderUpdate
 
 router = APIRouter(prefix="/api", tags=["Medicine Orders"])
@@ -324,12 +325,17 @@ def admin_accept_medicine_order(
         if db_order.status == MedicineOrderStatus.PENDING_CONFIRMATION
         else db_order.status
     )
-    return crud_medicine_order.update_medicine_order(
+    updated_order = crud_medicine_order.update_medicine_order(
         db,
         db_order=db_order,
         order_update=MedicineOrderUpdate(status=next_status),
         admin_id=admin_user.id,
     )
+    notify_user(
+        str(updated_order.user_id),
+        {"type": "medicine_order_updated", "id": str(updated_order.id), "status": updated_order.status},
+    )
+    return updated_order
 
 
 @router.patch(
@@ -352,9 +358,14 @@ def admin_update_medicine_order(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the admin who accepted this order can update its status or details.",
         )
-    return crud_medicine_order.update_medicine_order(
+    updated_order = crud_medicine_order.update_medicine_order(
         db, db_order=db_order, order_update=order_update, admin_id=admin_user.id
     )
+    notify_user(
+        str(updated_order.user_id),
+        {"type": "medicine_order_updated", "id": str(updated_order.id), "status": updated_order.status},
+    )
+    return updated_order
 
 
 @router.delete("/admin/medicine-orders/{order_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -372,5 +383,10 @@ def admin_delete_medicine_order(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the admin who accepted this order can delete it.",
         )
+    user_id = str(db_order.user_id)
     crud_medicine_order.delete_medicine_order(db, db_order=db_order)
+    notify_user(
+        user_id,
+        {"type": "medicine_order_updated", "id": str(order_id), "status": "DELETED"},
+    )
     return None

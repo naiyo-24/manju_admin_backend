@@ -8,7 +8,7 @@ import io
 
 from schemas.lab_catalog import LabCatalogCreate, LabCatalogUpdate, LabCatalog as LabCatalogSchema
 from crud import lab_catalog as crud_lab_catalog
-from utils.cache import bump_version
+from utils.cache import bump_version, get_cache, get_version, set_cache
 from models.lab_catalog import LabCatalog as LabCatalogModel
 from models.database import get_db
 from dependencies import get_admin_user, verify_tenant_access
@@ -36,9 +36,22 @@ def search_lab_catalog_tests(
     Admin Search: Server-side search over the shared Lab Catalog (global across admins).
     Filters by ILIKE %q% on title and includes (cast JSONB to text), plus optional type filter.
     """
+    search_term = q.strip()
+    clean_q = search_term.lower()
+    clean_type = type.strip().upper() if type else ""
+
+    ver = get_version("lab_catalog")
+    cache_key = (
+        f"lab_catalog:v{ver}:search:{clean_q}:{clean_type}:{limit}:{offset}"
+        if ver is not None
+        else None
+    )
+    cached = get_cache(cache_key) if cache_key else None
+    if cached is not None:
+        return cached
+
     query = db.query(LabCatalogModel)
 
-    search_term = q.strip()
     if search_term:
         pattern = f"%{search_term}%"
         query = query.filter(
@@ -48,15 +61,22 @@ def search_lab_catalog_tests(
             )
         )
 
-    if type:
-        query = query.filter(LabCatalogModel.type == type.strip().upper())
+    if clean_type:
+        query = query.filter(LabCatalogModel.type == clean_type)
 
-    return (
+    results = (
         query.order_by(LabCatalogModel.title.asc())
         .offset(offset)
         .limit(limit)
         .all()
     )
+    if cache_key:
+        serialized = [
+            LabCatalogSchema.model_validate(item).model_dump(mode="json")
+            for item in results
+        ]
+        set_cache(cache_key, serialized, ttl=300)
+    return results
 
 @router.post("/upload-csv", status_code=status.HTTP_201_CREATED)
 async def upload_lab_catalog_csv(
