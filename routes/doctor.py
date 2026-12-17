@@ -5,7 +5,7 @@ from typing import List, Optional
 import os
 import aiofiles
 
-from schemas.doctor import DoctorCreate, DoctorUpdate, Doctor as DoctorSchema
+from schemas.doctor import DoctorChamberUpdate, DoctorCreate, DoctorUpdate, Doctor as DoctorSchema
 from crud import doctor as crud_doctor
 from models.database import get_db
 
@@ -93,6 +93,44 @@ async def upload_doctor_image(
     bump_version("outdoor")
     bump_version("indoor")
     return updated
+
+@router.patch("/{doctor_id}/chamber", response_model=DoctorSchema)
+def update_doctor_chamber(
+    doctor_id: UUID,
+    payload: DoctorChamberUpdate,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(get_admin_user),
+):
+    """
+    Admin only: Toggle live chamber status ('BERABERI', 'RATANPUR', or null).
+    """
+    db_doctor = crud_doctor.get_doctor(db, doctor_id=doctor_id)
+    if not db_doctor:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Doctor not found",
+        )
+    verify_tenant_access(db_doctor, admin_user)
+
+    chamber_loc = payload.chamber_location
+    is_in = (
+        payload.is_in_chamber
+        if payload.is_in_chamber is not None
+        else (chamber_loc is not None)
+    )
+    if not is_in:
+        chamber_loc = None
+
+    updated = crud_doctor.update_doctor(
+        db=db,
+        db_doctor=db_doctor,
+        doctor_update=DoctorUpdate(chamber_location=chamber_loc, is_in_chamber=is_in),
+    )
+    bump_version("doctors")
+    bump_version("outdoor")
+    bump_version("indoor")
+    return updated
+
 
 @router.patch("/{doctor_id}", response_model=DoctorSchema)
 def update_doctor(

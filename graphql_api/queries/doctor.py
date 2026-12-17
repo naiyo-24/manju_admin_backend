@@ -137,7 +137,20 @@ class DoctorQuery:
                 about=cached.get("about"),
                 qualification=cached.get("qualification"),
                 hospitals=cached.get("hospitals") or [],
+                chamber_location=cached.get("chamber_location"),
+                is_in_chamber=bool(cached.get("is_in_chamber", False)),
                 available_at=cached.get("available_at") or [],
+                department_id=UUID(cached["department_id"]) if cached.get("department_id") else None,
+                department=(
+                    DoctorDepartmentType(
+                        id=UUID(cached["department"]["id"]),
+                        name=cached["department"]["name"],
+                        key=cached["department"]["key"],
+                        icon_key=cached["department"]["icon_key"],
+                    )
+                    if cached.get("department")
+                    else None
+                ),
                 created_at=datetime.fromisoformat(cached["created_at"]),
             )
         with SessionLocal() as db:
@@ -157,7 +170,20 @@ class DoctorQuery:
                         "about": db_doctor.about,
                         "qualification": db_doctor.qualification,
                         "hospitals": db_doctor.hospitals or [],
+                        "chamber_location": db_doctor.chamber_location,
+                        "is_in_chamber": bool(db_doctor.is_in_chamber),
                         "available_at": db_doctor.available_at or [],
+                        "department_id": str(db_doctor.department_id) if db_doctor.department_id else None,
+                        "department": (
+                            {
+                                "id": str(db_doctor.department.id),
+                                "name": db_doctor.department.name,
+                                "key": db_doctor.department.key,
+                                "icon_key": db_doctor.department.icon_key,
+                            }
+                            if db_doctor.department
+                            else None
+                        ),
                         "created_at": db_doctor.created_at.isoformat(),
                     },
                     ttl=86400,

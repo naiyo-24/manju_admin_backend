@@ -23,6 +23,32 @@ from graphql_api.schema import schema
 # Create tables if they don't exist
 Base.metadata.create_all(bind=engine)
 
+
+def _ensure_doctor_columns():
+    """Ensure the doctors table has all columns added after initial table creation."""
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE doctors ADD COLUMN IF NOT EXISTS chamber_location VARCHAR"))
+        conn.execute(
+            text(
+                "ALTER TABLE doctors ADD COLUMN IF NOT EXISTS is_in_chamber BOOLEAN NOT NULL DEFAULT FALSE"
+            )
+        )
+        conn.execute(
+            text(
+                "ALTER TABLE doctors ADD COLUMN IF NOT EXISTS available_at JSONB NOT NULL DEFAULT '[]'::jsonb"
+            )
+        )
+        conn.execute(
+            text(
+                "ALTER TABLE doctors ADD COLUMN IF NOT EXISTS department_id UUID "
+                "REFERENCES doctor_departments(id) ON DELETE SET NULL"
+            )
+        )
+
+
+_ensure_doctor_columns()
+
 # Ensure a single default "Preferred" doctor exists
 def _ensure_preferred_doctors():
     from crud.doctor import get_or_create_preferred_doctor

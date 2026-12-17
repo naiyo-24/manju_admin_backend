@@ -4,6 +4,7 @@ from uuid import UUID
 from typing import List, Optional
 
 from models.doctor import Doctor
+from models.doctor_department import DoctorDepartment
 from schemas.doctor import DoctorCreate, DoctorUpdate
 
 def get_doctor(db: Session, doctor_id: UUID) -> Optional[Doctor]:
@@ -71,18 +72,38 @@ def get_or_create_preferred_doctor(db: Session, tenant_id: Optional[UUID] = None
     db.refresh(preferred)
     return preferred
 
+def _sync_department_specialty(db: Session, department_id: Optional[UUID], current_specialty: Optional[str]) -> Optional[str]:
+    """Sync specialty_key from DoctorDepartment.key when a valid department_id is selected."""
+    if department_id is not None:
+        dept = db.query(DoctorDepartment).filter(DoctorDepartment.id == department_id).first()
+        if dept:
+            return dept.key
+    return current_specialty
+
+
 def create_doctor(db: Session, doctor: DoctorCreate, context_tenant_id: Optional[UUID] = None) -> Doctor:
     doctor_data = doctor.model_dump()
     if context_tenant_id:
         doctor_data["tenant_id"] = context_tenant_id
+    synced_key = _sync_department_specialty(
+        db, doctor_data.get("department_id"), doctor_data.get("specialty_key")
+    )
+    doctor_data["specialty_key"] = synced_key or "GENERAL"
     db_doctor = Doctor(**doctor_data)
     db.add(db_doctor)
     db.commit()
     db.refresh(db_doctor)
     return db_doctor
 
+
 def update_doctor(db: Session, db_doctor: Doctor, doctor_update: DoctorUpdate) -> Doctor:
     update_data = doctor_update.model_dump(exclude_unset=True)
+    if "department_id" in update_data and "specialty_key" not in update_data:
+        synced_key = _sync_department_specialty(
+            db, update_data.get("department_id"), db_doctor.specialty_key
+        )
+        if synced_key:
+            update_data["specialty_key"] = synced_key
     for key, value in update_data.items():
         setattr(db_doctor, key, value)
     db.commit()

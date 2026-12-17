@@ -32,7 +32,24 @@ class DoctorBase(BaseModel):
         return seen
 
 class DoctorCreate(DoctorBase):
-    pass
+    specialty_key: Optional[str] = None
+
+
+class DoctorChamberUpdate(BaseModel):
+    chamber_location: Optional[str] = None
+    is_in_chamber: Optional[bool] = None
+
+    @field_validator("chamber_location", mode="before")
+    @classmethod
+    def normalize_chamber_location(cls, v):
+        if v is None:
+            return None
+        cleaned = str(v).strip().upper()
+        if not cleaned:
+            return None
+        if cleaned not in ("BERABERI", "RATANPUR"):
+            raise ValueError("chamber_location must be 'BERABERI', 'RATANPUR', or null")
+        return cleaned
 
 class DoctorUpdate(BaseModel):
     name: Optional[str] = None
