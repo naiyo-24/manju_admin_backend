@@ -1,5 +1,5 @@
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from uuid import UUID
 from typing import List, Optional
 
@@ -8,7 +8,12 @@ from models.doctor_department import DoctorDepartment
 from schemas.doctor import DoctorCreate, DoctorUpdate
 
 def get_doctor(db: Session, doctor_id: UUID) -> Optional[Doctor]:
-    return db.query(Doctor).filter(Doctor.id == doctor_id, Doctor.is_deleted.is_(False)).first()
+    return (
+        db.query(Doctor)
+        .options(joinedload(Doctor.department))
+        .filter(Doctor.id == doctor_id, Doctor.is_deleted.is_(False))
+        .first()
+    )
 
 def get_doctors(
     db: Session,
@@ -24,7 +29,7 @@ def get_doctors(
     available_at: Optional[str] = None,
     search_term: Optional[str] = None,
 ) -> List[Doctor]:
-    query = db.query(Doctor).filter(Doctor.is_deleted.is_(False))
+    query = db.query(Doctor).options(joinedload(Doctor.department)).filter(Doctor.is_deleted.is_(False))
     if not include_preferred:
         query = query.filter(Doctor.name != "Preferred")
     if scope_tenant or tenant_id is not None:
