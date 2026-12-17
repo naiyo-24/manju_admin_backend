@@ -20,6 +20,7 @@ def get_doctors(
     department_id: Optional[UUID] = None,
     location: Optional[str] = None,
     in_chamber: Optional[bool] = None,
+    available_at: Optional[str] = None,
     search_term: Optional[str] = None,
 ) -> List[Doctor]:
     query = db.query(Doctor).filter(Doctor.is_deleted.is_(False))
@@ -35,6 +36,8 @@ def get_doctors(
         query = query.filter(Doctor.chamber_location.ilike(location.strip()))
     if in_chamber is not None:
         query = query.filter(Doctor.is_in_chamber.is_(in_chamber))
+    if available_at:
+        query = query.filter(Doctor.available_at.contains([available_at.strip().upper()]))
     if search_term:
         search_pattern = f"%{search_term}%"
         query = query.filter(

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
@@ -16,7 +16,20 @@ class DoctorBase(BaseModel):
     hospitals: Optional[List[str]] = None
     chamber_location: Optional[str] = None
     is_in_chamber: bool = False
+    available_at: List[str] = Field(default_factory=list)
     department_id: Optional[UUID] = None
+
+    @field_validator("available_at", mode="before")
+    @classmethod
+    def normalize_available_at(cls, v):
+        if v is None:
+            return []
+        seen = []
+        for item in v:
+            cleaned = str(item).strip().upper()
+            if cleaned and cleaned not in seen:
+                seen.append(cleaned)
+        return seen
 
 class DoctorCreate(DoctorBase):
     pass
@@ -32,7 +45,20 @@ class DoctorUpdate(BaseModel):
     hospitals: Optional[List[str]] = None
     chamber_location: Optional[str] = None
     is_in_chamber: Optional[bool] = None
+    available_at: Optional[List[str]] = None
     department_id: Optional[UUID] = None
+
+    @field_validator("available_at", mode="before")
+    @classmethod
+    def normalize_available_at_update(cls, v):
+        if v is None:
+            return None
+        seen = []
+        for item in v:
+            cleaned = str(item).strip().upper()
+            if cleaned and cleaned not in seen:
+                seen.append(cleaned)
+        return seen
 
 class Doctor(DoctorBase):
     id: UUID

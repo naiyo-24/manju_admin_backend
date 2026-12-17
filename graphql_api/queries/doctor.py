@@ -20,6 +20,7 @@ class DoctorQuery:
         department_id: Optional[UUID] = None,
         location: Optional[str] = None,
         in_chamber: Optional[bool] = None,
+        available_at: Optional[str] = None,
         search_term: Optional[str] = None,
         limit: Optional[int] = None, 
         skip: int = 0
@@ -32,7 +33,7 @@ class DoctorQuery:
         tenant_id = info.context.get("tenant_id") if is_admin else None
         ver = get_version("doctors")
         cache_key = (
-            f"doctors:v{ver}:list:{tenant_id}:{is_admin}:{specialty_key}:{department_id}:{location}:{in_chamber}:{skip}:{limit}"
+            f"doctors:v{ver}:list:{tenant_id}:{is_admin}:{specialty_key}:{department_id}:{location}:{in_chamber}:{available_at}:{skip}:{limit}"
             if ver is not None
             else None
         )
@@ -52,6 +53,7 @@ class DoctorQuery:
                         hospitals=d.get("hospitals") or [],
                         chamber_location=d.get("chamber_location"),
                         is_in_chamber=bool(d.get("is_in_chamber", False)),
+                        available_at=d.get("available_at") or [],
                         department_id=UUID(d["department_id"]) if d.get("department_id") else None,
                         department=(
                             DoctorDepartmentType(
@@ -80,6 +82,7 @@ class DoctorQuery:
                 department_id=department_id,
                 location=location,
                 in_chamber=in_chamber,
+                available_at=available_at,
                 search_term=search_term,
             )
             if not search_term and cache_key:
@@ -98,6 +101,7 @@ class DoctorQuery:
                             "hospitals": d.hospitals or [],
                             "chamber_location": d.chamber_location,
                             "is_in_chamber": bool(d.is_in_chamber),
+                            "available_at": d.available_at or [],
                             "department_id": str(d.department_id) if d.department_id else None,
                             "department": (
                                 {
@@ -133,6 +137,7 @@ class DoctorQuery:
                 about=cached.get("about"),
                 qualification=cached.get("qualification"),
                 hospitals=cached.get("hospitals") or [],
+                available_at=cached.get("available_at") or [],
                 created_at=datetime.fromisoformat(cached["created_at"]),
             )
         with SessionLocal() as db:
@@ -152,6 +157,7 @@ class DoctorQuery:
                         "about": db_doctor.about,
                         "qualification": db_doctor.qualification,
                         "hospitals": db_doctor.hospitals or [],
+                        "available_at": db_doctor.available_at or [],
                         "created_at": db_doctor.created_at.isoformat(),
                     },
                     ttl=86400,

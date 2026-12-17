@@ -24,6 +24,7 @@ class DoctorType:
     hospitals: Optional[List[str]] = None
     chamber_location: Optional[str] = None
     is_in_chamber: bool = False
+    available_at: List[str] = strawberry.field(default_factory=list)
     department_id: Optional[UUID] = None
     department: Optional[DoctorDepartmentType] = None
     created_at: datetime

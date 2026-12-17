@@ -30,6 +30,7 @@ class Doctor(Base):
     hospitals = Column(JSONB, default=list)
     chamber_location = Column(String, nullable=True)
     is_in_chamber = Column(Boolean, default=False, nullable=False, server_default="false")
+    available_at = Column(JSONB, nullable=False, default=list, server_default="[]")
     department_id = Column(UUID(as_uuid=True), ForeignKey("doctor_departments.id", ondelete="SET NULL"), nullable=True)
     is_deleted = Column(Boolean, default=False, nullable=False, server_default="false")
     created_at = Column(DateTime, default=datetime.utcnow)
