@@ -12,6 +12,9 @@ class AppointmentBase(BaseModel):
     preferred_date: date
     form_details: Optional[Any] = None
     prescription_url: Optional[str] = None
+    admin_notes: Optional[str] = Field(None, alias="adminNotes")
+
+    model_config = ConfigDict(populate_by_name=True)
 
 class AppointmentCreate(AppointmentBase):
     pass
@@ -20,11 +23,13 @@ class AppointmentUpdate(BaseModel):
     user_id: Optional[UUID] = None
     doctor_id: Optional[UUID] = None
     agent_id: Optional[UUID] = None  # ADDED: To assign staff
-    admin_notes: Optional[str] = None # ADDED: Internal use only
+    admin_notes: Optional[str] = Field(None, alias="adminNotes")
     status: Optional[BookingStatus] = None
     preferred_date: Optional[date] = None
     form_details: Optional[Any] = None
     prescription_url: Optional[str] = None
+
+    model_config = ConfigDict(populate_by_name=True)
 
 class Appointment(AppointmentBase):
     id: UUID
@@ -44,6 +49,7 @@ class AdminAppointmentSearchItem(BaseModel):
     preferred_date: date = Field(..., alias="preferredDate")
     form_details: Optional[Any] = Field(None, alias="formDetails")
     prescription_url: Optional[str] = Field(None, alias="prescriptionUrl")
+    admin_notes: Optional[str] = Field(None, alias="adminNotes")
     created_at: datetime = Field(..., alias="createdAt")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)

@@ -67,6 +67,7 @@ def create_lab_booking(db: Session, booking: LabBookingCreate, context_tenant_id
         total_amount=total_amount,
         preferred_date=booking.preferred_date,
         form_details=booking.form_details,
+        admin_notes=booking.admin_notes,
         booked_items=booked_items_json
     )
     db.add(db_booking)

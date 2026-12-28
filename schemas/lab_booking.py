@@ -11,16 +11,21 @@ class LabBookingCreate(BaseModel):
     payment_method: str = "COD" # Can be "COD" or "ONLINE"
     preferred_date: date
     form_details: Optional[Any] = None
+    admin_notes: Optional[str] = Field(None, alias="adminNotes")
+
+    model_config = ConfigDict(populate_by_name=True)
 
 class LabBookingUpdate(BaseModel):
     status: Optional[BookingStatus] = None
     payment_method: Optional[str] = None
     report_url: Optional[str] = None
     agent_id: Optional[UUID] = None  # ADDED: To assign lab tech
-    admin_notes: Optional[str] = None # ADDED: Internal use only
+    admin_notes: Optional[str] = Field(None, alias="adminNotes")
     preferred_date: Optional[date] = None
     form_details: Optional[Any] = None
     item_ids: Optional[List[UUID]] = None
+
+    model_config = ConfigDict(populate_by_name=True)
 
 class LabBooking(BaseModel):
     id: UUID
@@ -51,6 +56,7 @@ class AdminLabBookingSearchItem(BaseModel):
     preferred_date: date = Field(..., alias="preferredDate")
     form_details: Optional[Any] = Field(None, alias="formDetails")
     report_url: Optional[str] = Field(None, alias="reportUrl")
+    admin_notes: Optional[str] = Field(None, alias="adminNotes")
     created_at: datetime = Field(..., alias="createdAt")
 
     model_config = ConfigDict(populate_by_name=True, from_attributes=True)
