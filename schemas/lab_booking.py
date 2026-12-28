@@ -33,6 +33,7 @@ class LabBooking(BaseModel):
     preferred_date: date
     form_details: Optional[Any] = None
     report_url: Optional[str] = None
+    admin_notes: Optional[str] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

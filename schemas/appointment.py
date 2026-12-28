@@ -28,6 +28,7 @@ class AppointmentUpdate(BaseModel):
 
 class Appointment(AppointmentBase):
     id: UUID
+    admin_notes: Optional[str] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

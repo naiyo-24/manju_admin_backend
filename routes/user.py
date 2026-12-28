@@ -150,6 +150,9 @@ def get_upcoming_appointment(
         "id": str(appointment.id),
         "date": appointment.preferred_date.isoformat(),
         "time": appointment.form_details.get("time", "10:00 AM") if appointment.form_details else "10:00 AM",
+        "status": appointment.status,
+        "admin_notes": appointment.admin_notes,
+        "notes": appointment.admin_notes,
         "doctor": {
             "name": appointment.doctor.name if appointment.doctor else "Assigned Doctor",
             "image_url": appointment.doctor.image_url if appointment.doctor else None,
@@ -192,6 +195,8 @@ def get_user_appointments(
             "time": appt.form_details.get("time", "10:00 AM") if appt.form_details else "10:00 AM",
             "status": appt.status,
             "prescription_url": appt.prescription_url,
+            "admin_notes": appt.admin_notes,
+            "notes": appt.admin_notes,
             "doctor": {
                 "name": doc_name,
                 "image_url": doc_image,
