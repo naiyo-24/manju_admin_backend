@@ -15,7 +15,8 @@ from schemas.auth import SendOTPRequest, VerifyOTPRequest, AdminLoginRequest
 
 from dependencies import SECRET_KEY, ALGORITHM, get_current_user
 
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 1 week
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7        # 7 days (Admin)
+USER_ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 365  # 365 days (Mobile App)
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
@@ -133,8 +134,8 @@ def verify_otp(request: VerifyOTPRequest, db: Session = Depends(get_db)):
     else:
         is_new_user = False
 
-    # Generate JWT
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    # Generate long-lived JWT for mobile app users
+    access_token_expires = timedelta(minutes=USER_ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
@@ -180,4 +181,29 @@ def admin_login(request: AdminLoginRequest, db: Session = Depends(get_db)):
         "user_id": str(user.id),
         "tenant_id": str(user.tenant_id) if user.tenant_id else None,
         "role": user.role
+    }
+
+
+@router.post("/refresh")
+def refresh_token(current_user: User = Depends(get_current_user)):
+    """
+    Issue a fresh JWT for an authenticated user or admin before the current token expires.
+    """
+    token_data = {"sub": str(current_user.id)}
+    if current_user.tenant_id:
+        token_data["tenant_id"] = str(current_user.tenant_id)
+
+    expire_minutes = (
+        ACCESS_TOKEN_EXPIRE_MINUTES
+        if current_user.role == "ADMIN"
+        else USER_ACCESS_TOKEN_EXPIRE_MINUTES
+    )
+    new_token = create_access_token(
+        data=token_data,
+        expires_delta=timedelta(minutes=expire_minutes),
+    )
+    return {
+        "access_token": new_token,
+        "user_id": str(current_user.id),
+        "role": current_user.role,
     }
