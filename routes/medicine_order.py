@@ -1,3 +1,4 @@
+import json
 import mimetypes
 import os
 import shutil
@@ -33,6 +34,30 @@ def _save_medicine_prescription(order_id: UUID, file: UploadFile) -> str:
     return f"/{file_path}"
 
 
+def _parse_medicines(medicines_raw: Optional[str]) -> List[dict]:
+    """Parse JSON-encoded medicines list into validated {name, quantity} dicts."""
+    if not medicines_raw or not medicines_raw.strip():
+        return []
+    try:
+        parsed = json.loads(medicines_raw)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid medicines JSON format")
+    if not isinstance(parsed, list):
+        raise HTTPException(status_code=400, detail="medicines must be a JSON array")
+
+    cleaned_items: List[dict] = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            raise HTTPException(status_code=400, detail="Each medicine item must be an object")
+        name = str(item.get("name") or "").strip()
+        if not name:
+            raise HTTPException(status_code=400, detail="Each medicine item must include a non-empty name")
+        qty_raw = item.get("quantity")
+        quantity = str(qty_raw).strip() if qty_raw is not None and str(qty_raw).strip() else None
+        cleaned_items.append({"name": name, "quantity": quantity})
+    return cleaned_items
+
+
 def _parse_status(status_str: Optional[str]) -> Optional[MedicineOrderStatus]:
     if not status_str:
         return None
@@ -53,8 +78,9 @@ def _parse_status(status_str: Optional[str]) -> Optional[MedicineOrderStatus]:
     status_code=status.HTTP_201_CREATED,
 )
 async def create_user_medicine_order(
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
     phone: str = Form(...),
+    medicines: Optional[str] = Form(None),
     patient_name: Optional[str] = Form(None),
     age: Optional[str] = Form(None),
     gender: Optional[str] = Form(None),
@@ -63,13 +89,21 @@ async def create_user_medicine_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Patient Action: Order medicine by uploading a prescription (any format) and phone number."""
+    """Patient Action: Order medicine via prescription file and/or text-based medicines list."""
     clean_phone = phone.strip()
     if not clean_phone:
         raise HTTPException(status_code=400, detail="Phone number is required")
 
+    parsed_medicines = _parse_medicines(medicines)
+    has_file = file is not None and bool(file.filename)
+    if not has_file and not parsed_medicines:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a prescription or provide at least one medicine",
+        )
+
     order_id = uuid.uuid4()
-    prescription_url = _save_medicine_prescription(order_id, file)
+    prescription_url = _save_medicine_prescription(order_id, file) if has_file else None
 
     order = crud_medicine_order.create_medicine_order(
         db,
@@ -78,6 +112,7 @@ async def create_user_medicine_order(
         tenant_id=current_user.tenant_id,
         phone=clean_phone,
         prescription_url=prescription_url,
+        medicines=parsed_medicines,
         patient_name=patient_name,
         age=age,
         gender=gender,
@@ -164,6 +199,9 @@ def download_medicine_prescription(
     if str(db_order.user_id) != str(current_user.id) and current_user.role != "ADMIN":
         raise HTTPException(status_code=403, detail="Not authorized to access this prescription")
 
+    if not db_order.prescription_url:
+        raise HTTPException(status_code=404, detail="No prescription uploaded for this order")
+
     rel_path = db_order.prescription_url.split("?", 1)[0].lstrip("/")
     if not os.path.isfile(rel_path):
         raise HTTPException(status_code=404, detail="Prescription file not found on server")
@@ -230,8 +268,9 @@ def admin_list_medicine_orders(
     status_code=status.HTTP_201_CREATED,
 )
 async def admin_create_medicine_order(
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
     phone: str = Form(...),
+    medicines: Optional[str] = Form(None),
     user_id: Optional[UUID] = Form(None),
     patient_name: Optional[str] = Form(None),
     age: Optional[str] = Form(None),
@@ -249,9 +288,17 @@ async def admin_create_medicine_order(
     if not clean_phone:
         raise HTTPException(status_code=400, detail="Phone number is required")
 
+    parsed_medicines = _parse_medicines(medicines)
+    has_file = file is not None and bool(file.filename)
+    if not has_file and not parsed_medicines:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a prescription or provide at least one medicine",
+        )
+
     parsed_status = _parse_status(order_status) or MedicineOrderStatus.PENDING_CONFIRMATION
     order_id = uuid.uuid4()
-    prescription_url = _save_medicine_prescription(order_id, file)
+    prescription_url = _save_medicine_prescription(order_id, file) if has_file else None
 
     order = crud_medicine_order.create_medicine_order(
         db,
@@ -261,6 +308,7 @@ async def admin_create_medicine_order(
         tenant_id=admin_user.tenant_id,
         phone=clean_phone,
         prescription_url=prescription_url,
+        medicines=parsed_medicines,
         patient_name=patient_name,
         age=age,
         gender=gender,

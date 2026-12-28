@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import Column, String, Text, Float, DateTime, ForeignKey, UUID, Enum
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -17,9 +18,10 @@ class MedicineOrder(Base):
     admin_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     tenant_id = Column(UUID(as_uuid=True), nullable=True, index=True)
 
-    # Required fields
+    # Required phone; prescription_url is optional when medicines list is provided
     phone = Column(String, nullable=False, index=True)
-    prescription_url = Column(String, nullable=False)
+    prescription_url = Column(String, nullable=True)
+    medicines = Column(JSONB, nullable=False, default=list, server_default="[]")
 
     # Optional patient and order details
     patient_name = Column(String, nullable=True)

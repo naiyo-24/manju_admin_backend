@@ -144,6 +144,21 @@ def _ensure_banner_columns():
 
 _ensure_banner_columns()
 
+
+def _ensure_medicine_order_columns():
+    """Ensure medicine_orders allows nullable prescription_url and has medicines JSONB."""
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE medicine_orders ALTER COLUMN prescription_url DROP NOT NULL"))
+        conn.execute(
+            text(
+                "ALTER TABLE medicine_orders ADD COLUMN IF NOT EXISTS medicines JSONB NOT NULL DEFAULT '[]'::jsonb"
+            )
+        )
+
+
+_ensure_medicine_order_columns()
+
 app = FastAPI(title="Manju Admin Backend")
 
 app.add_middleware(
