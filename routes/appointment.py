@@ -84,31 +84,46 @@ async def create_appointment(
     return appt
 
 @router.patch("/appointments/{appointment_id}/cancel", response_model=AppointmentSchema)
-def cancel_appointment(
+async def cancel_appointment(
     appointment_id: UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
     """
-    Patient Action: Cancel an appointment.
+    Patient Action: Cancel a pending appointment owned by the authenticated user.
     """
     db_appointment = crud_appointment.get_appointment(db, appointment_id=appointment_id)
     if not db_appointment:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
-            detail="Appointment not found"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Appointment not found",
         )
-    verify_tenant_access(db_appointment, admin_user)
-        
-    if str(db_appointment.user_id) != str(current_user.id) and current_user.role != "ADMIN":
+
+    if str(db_appointment.user_id) != str(current_user.id):
         raise HTTPException(status_code=403, detail="Not authorized to cancel this appointment")
-        
-    appointment_update = AppointmentUpdate(status="CANCELLED")
-    updated_appointment = crud_appointment.update_appointment(db=db, db_appointment=db_appointment, appointment_update=appointment_update)
-    notify_user(
-        str(updated_appointment.user_id),
-        {"type": "appointment_updated", "id": str(updated_appointment.id), "status": updated_appointment.status},
+
+    current_status = (
+        db_appointment.status.value
+        if hasattr(db_appointment.status, "value")
+        else str(db_appointment.status)
     )
+    if current_status != "PENDING_CONFIRMATION":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only pending appointments can be cancelled",
+        )
+
+    appointment_update = AppointmentUpdate(status="CANCELLED")
+    updated_appointment = crud_appointment.update_appointment(
+        db=db, db_appointment=db_appointment, appointment_update=appointment_update
+    )
+    event_payload = {
+        "type": "appointment_updated",
+        "id": str(updated_appointment.id),
+        "status": "CANCELLED",
+    }
+    notify_user(str(updated_appointment.user_id), event_payload)
+    await medicine_order_ws_manager.broadcast(event_payload)
     return updated_appointment
 
 @router.get(
